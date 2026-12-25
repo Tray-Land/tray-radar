@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="TrayRadar.Controls.AlertCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel
+        Padding="16,12,16,16"
+        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        BorderThickness="1"
+        CornerRadius="8"
+        Spacing="4">
+        <TextBlock
+            x:Name="EventText"
+            AutomationProperties.HeadingLevel="Level2"
+            Style="{StaticResource SubtitleTextBlockStyle}"
+            TextWrapping="Wrap" />
+        <TextBlock
+            x:Name="TimingText"
+            Style="{StaticResource BodyStrongTextBlockStyle}"
+            TextWrapping="Wrap" />
+        <TextBlock
+            x:Name="SourceText"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Style="{StaticResource CaptionTextBlockStyle}"
+            TextWrapping="Wrap" />
+        <TextBlock
+            x:Name="DescriptionText"
+            Margin="0,8,0,0"
+            TextWrapping="Wrap" />
+        <StackPanel
+            x:Name="InstructionPanel"
+            Margin="0,12,0,0"
+            Spacing="4">
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level3"
+                Style="{StaticResource BodyStrongTextBlockStyle}"
+                Text="What to do" />
+            <TextBlock x:Name="InstructionText" TextWrapping="Wrap" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

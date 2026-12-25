@@ -24,6 +24,7 @@ public enum MapSetting
     Style,
     Opacity,
     Pin,
+    WarningAreas,
 
     /// <summary>The home location or the default view.</summary>
     View,
@@ -95,6 +96,13 @@ internal static class SettingsService
     {
         get => Get(nameof(ShowLocationPin), true);
         set { Set(nameof(ShowLocationPin), value); RaiseMapSettingChanged(MapSetting.Pin); }
+    }
+
+    /// <summary>Whether the map outlines the areas under a short-lived warning.</summary>
+    public static bool ShowWarningAreas
+    {
+        get => Get(nameof(ShowWarningAreas), true);
+        set { Set(nameof(ShowWarningAreas), value); RaiseMapSettingChanged(MapSetting.WarningAreas); }
     }
 
     /// <summary>Saves a new home location and resets the default view to center on it.</summary>

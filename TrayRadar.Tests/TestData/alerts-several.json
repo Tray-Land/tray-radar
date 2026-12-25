@@ -1,0 +1,425 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0-KEEPALIVE-11024",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0-KEEPALIVE-11024",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0-KEEPALIVE-11024",
+        "areaDesc": "Montgomery",
+        "sent": "2026-12-25T04:55:41+00:00",
+        "effective": "2026-12-25T04:55:41+00:00",
+        "onset": null,
+        "expires": "2026-12-25T05:05:41+00:00",
+        "ends": null,
+        "status": "Test",
+        "messageType": "Alert",
+        "category": "Met",
+        "severity": "Unknown",
+        "certainty": "Unknown",
+        "urgency": "Unknown",
+        "event": "Test Message",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS",
+        "headline": null,
+        "description": "Monitoring message only. Please disregard.",
+        "instruction": "Monitoring message only. Please disregard.",
+        "response": "None",
+        "note": "This is only a test for monitoring of vital dissemination systems.",
+        "scope": "Public",
+        "code": "IPAWSv1.0",
+        "language": "en-US",
+        "web": "http://www.weather.gov",
+        "eventCode": {
+          "SAME": [
+            "NWS"
+          ],
+          "NationalWeatherService": [
+            "TST"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.be56830a4115802f3f224730bd7d4ff74e05509b.002.1",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.be56830a4115802f3f224730bd7d4ff74e05509b.002.1",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0.be56830a4115802f3f224730bd7d4ff74e05509b.002.1",
+        "areaDesc": "Zapata; Jim Hogg; Brooks; Inland Kenedy",
+        "sent": "2026-12-24T13:01:00-06:00",
+        "effective": "2026-12-24T13:01:00-06:00",
+        "onset": "2026-12-25T03:00:00-06:00",
+        "expires": "2026-12-24T13:16:26-06:00",
+        "ends": "2026-12-25T08:00:00-06:00",
+        "status": "Actual",
+        "messageType": "Alert",
+        "category": "Met",
+        "severity": "Severe",
+        "certainty": "Observed",
+        "urgency": "Past",
+        "event": "Freeze Watch",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS Brownsville TX",
+        "headline": "The Freeze Watch has been replaced. Please see the latest information from NWS Brownsville TX on this developing situation.",
+        "description": "The Freeze Watch has been replaced. Please see the latest information from NWS Brownsville TX on this developing situation.",
+        "instruction": "Take steps now to protect tender plants and exposed people, pets, or\npipes from the cold.",
+        "response": "Monitor",
+        "note": null,
+        "scope": "Public",
+        "code": "IPAWSv1.0",
+        "language": "en-US",
+        "web": "http://www.weather.gov",
+        "eventCode": {
+          "SAME": [
+            "NWS"
+          ],
+          "NationalWeatherService": [
+            "FZA"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b051b1da578be38015b4cdcba17b5d3986c29444.002.2",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b051b1da578be38015b4cdcba17b5d3986c29444.002.2",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0.b051b1da578be38015b4cdcba17b5d3986c29444.002.2",
+        "areaDesc": "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM",
+        "sent": "2026-12-24T23:51:00-05:00",
+        "effective": "2026-12-24T23:51:00-05:00",
+        "onset": "2026-12-24T23:51:00-05:00",
+        "expires": "2026-12-25T16:00:00-05:00",
+        "ends": "2026-12-26T07:00:00-05:00",
+        "status": "Actual",
+        "messageType": "Alert",
+        "category": "Met",
+        "severity": "Minor",
+        "certainty": "Likely",
+        "urgency": "Expected",
+        "event": "Small Craft Advisory",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS Newport/Morehead City NC",
+        "headline": "Small Craft Advisory issued December 24 at 11:51PM EST until December 26 at 7:00AM EST by NWS Newport/Morehead City NC",
+        "description": "* WHAT...West winds 15 to 25 kt with gusts up to 30 kt and seas 9\nto 14 ft.\n\n* WHERE...The coastal waters from Oregon Inlet to Ocracoke Inlet.\n\n* WHEN...Until 7 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+        "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+        "response": "Avoid",
+        "note": null,
+        "scope": "Public",
+        "code": "IPAWSv1.0",
+        "language": "en-US",
+        "web": "http://www.weather.gov",
+        "eventCode": {
+          "SAME": [
+            "NWS"
+          ],
+          "NationalWeatherService": [
+            "SCY"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5f5664a35067c59568564458e0411f3671610db3.001.1",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5f5664a35067c59568564458e0411f3671610db3.001.1",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0.5f5664a35067c59568564458e0411f3671610db3.001.1",
+        "areaDesc": "Glacier, MT",
+        "sent": "2026-12-24T20:31:00-07:00",
+        "effective": "2026-12-24T20:31:00-07:00",
+        "onset": "2026-12-24T20:31:00-07:00",
+        "expires": "2026-12-25T00:15:00-07:00",
+        "ends": null,
+        "status": "Actual",
+        "messageType": "Alert",
+        "category": "Met",
+        "severity": "Unknown",
+        "certainty": "Unknown",
+        "urgency": "Unknown",
+        "event": "Civil Emergency Message",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS Great Falls MT",
+        "headline": "Civil Emergency Message issued December 24 at 8:31PM MST by NWS Great Falls MT",
+        "description": "CEMTFX\n\nStrong winds and ground blizzard conditions are creating\ntreacherous driving conditions for all routes in and around\nBrowning this evening. The Glacier County Sheriffs office is\nrecommending travel to be restricted to emergency purposes only\nthrough at least midnight MST tonight.\n\nIf you must travel, have a winter survival kit with you, drive\nwith extreme caution, and be prepared to become stranded. If you\nget stranded, stay with your vehicle. The latest road conditions\ncan be obtained by calling 5 1 1.",
+        "instruction": null,
+        "response": "Monitor",
+        "note": "Non-Weather Emergency Message. Not sent to IPAWS.",
+        "scope": "Public",
+        "code": "IPAWSv1.0",
+        "language": "en-US",
+        "web": "http://www.weather.gov",
+        "eventCode": {
+          "SAME": [
+            "CEM"
+          ],
+          "NationalWeatherService": [
+            "CEM"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7bcec3e74ac355ee7e7bc293a437ffa4c16cea1d.001.1",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7bcec3e74ac355ee7e7bc293a437ffa4c16cea1d.001.1",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0.7bcec3e74ac355ee7e7bc293a437ffa4c16cea1d.001.1",
+        "areaDesc": "Androscoggin, ME; Franklin, ME; Kennebec, ME; Oxford, ME; Somerset, ME",
+        "sent": "2026-12-24T23:34:00-05:00",
+        "effective": "2026-12-24T23:34:00-05:00",
+        "onset": "2026-12-24T23:34:00-05:00",
+        "expires": "2026-12-25T07:15:00-05:00",
+        "ends": "2026-12-25T07:15:00-05:00",
+        "status": "Actual",
+        "messageType": "Alert",
+        "category": "Met",
+        "severity": "Severe",
+        "certainty": "Likely",
+        "urgency": "Immediate",
+        "event": "Flash Flood Warning",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS Gray ME",
+        "headline": "Flash Flood Warning issued December 24 at 11:34PM EST until December 25 at 7:15AM EST by NWS Gray ME",
+        "description": "FFWGYX\n\nThe National Weather Service in Gray has issued a\n\n* Flash Flood Warning for...\nNorthern Kennebec County in south central Maine...\nNorth Central Androscoggin County in southwestern Maine...\nSouthern Somerset County in west central Maine...\nSouthern Franklin County in western Maine...\nCentral Oxford County in western Maine...\n\n* Until 715 AM EST Friday.\n\n* At 1134 PM EST, Doppler radar and automated rain gauges indicated\nheavy rain falling across the warned area. Between 2 and 3 inches\nof rain have fallen. Additional rainfall amounts of 1 to 2 inches\nare possible in the warned area. Flash flooding is ongoing and\nexpected to continue into the early morning hours.\n\nHAZARD...Flash flooding caused by heavy rain.\n\nSOURCE...Radar and automated gauges.\n\nIMPACT...Flash flooding of small creeks and streams.\n\n* Some locations that will experience flash flooding include...\nWaterville, Farmington, Fairfield, Bridgton, Fryeburg, Bethel,\nRumford, Turner, Oakland and Skowhegan.\n\nSmall streams are likely to run very high as ongoing runoff continues\novernight. Washouts are likely to undermine roads, so travel is not\nrecommended.",
+        "instruction": "Turn around, don't drown when encountering flooded roads. Most flood\ndeaths occur in vehicles.\n\nBe especially cautious at night when it is harder to recognize the\ndangers of flooding.",
+        "response": "Avoid",
+        "note": null,
+        "scope": "Public",
+        "code": "IPAWSv1.0",
+        "language": "en-US",
+        "web": "http://www.weather.gov",
+        "eventCode": {
+          "SAME": [
+            "FFW"
+          ],
+          "NationalWeatherService": [
+            "FFW"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.09d3497f219a56dac8fda53ec2adc41f3648a4b9.001.1",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.09d3497f219a56dac8fda53ec2adc41f3648a4b9.001.1",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0.09d3497f219a56dac8fda53ec2adc41f3648a4b9.001.1",
+        "areaDesc": "Franklin, ME; Somerset, ME",
+        "sent": "2026-12-24T22:06:00-05:00",
+        "effective": "2026-12-24T22:06:00-05:00",
+        "onset": "2026-12-25T02:17:00-05:00",
+        "expires": "2026-12-25T10:15:00-05:00",
+        "ends": "2026-12-26T16:51:00-05:00",
+        "status": "Actual",
+        "messageType": "Update",
+        "category": "Met",
+        "severity": "Severe",
+        "certainty": "Observed",
+        "urgency": "Immediate",
+        "event": "Flood Warning",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS Gray ME",
+        "headline": "Flood Warning issued December 24 at 10:06PM EST until December 26 at 4:51PM EST by NWS Gray ME",
+        "description": "...The Flood Warning continues for the following rivers in Maine...\n\nSandy River At Mercer affecting Somerset and Franklin Counties.\n\n* WHAT...Moderate flooding is forecast.\n\n* WHERE...Sandy River at Mercer.\n\n* WHEN...From late tonight to Saturday afternoon.\n\n* IMPACTS...At 15.0 feet, Starks Road in New Sharon flooded. Water\nenters businesses on Main Street in Farmington.\n\n* ADDITIONAL DETAILS...\n- At 9:00 PM EST Thursday the stage was 6.0 feet.\n- Forecast...The river is expected to rise above flood stage just\nafter midnight tonight to a crest of 15.1 feet early tomorrow\nafternoon. It will then fall below flood stage late Saturday\nmorning.\n- Flood stage is 10.0 feet.\n- Flood History...This crest compares to a previous crest of 14.6\nfeet on 05/02/2023.",
+        "instruction": "Turn around, don't drown when encountering flooded roads. Most flood\ndeaths occur in vehicles.\n\nBe especially cautious at night when it is harder to recognize the\ndangers of flooding.\n\nAdditional information is available at www.weather.gov/gray.\n\nThe next statement will be issued Friday morning at 1015 AM EST.",
+        "response": "Avoid",
+        "note": null,
+        "scope": "Public",
+        "code": "IPAWSv1.0",
+        "language": "en-US",
+        "web": "http://www.weather.gov",
+        "eventCode": {
+          "SAME": [
+            "FLS"
+          ],
+          "NationalWeatherService": [
+            "FLW"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a544ba3ac7a7fd1b2eaeb8c69f64e836405d490a.002.1",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a544ba3ac7a7fd1b2eaeb8c69f64e836405d490a.002.1",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0.a544ba3ac7a7fd1b2eaeb8c69f64e836405d490a.002.1",
+        "areaDesc": "Northern Oxford; Northern Franklin; Central Somerset; Southern Oxford; Southern Franklin; Southern Somerset; Interior York; Interior Cumberland Highlands; Northern Coos; Southern Coos; Northern Grafton; Northern Carroll; Southern Grafton; Southern Carroll; Sullivan; Merrimack; Belknap; Strafford; Cheshire; Eastern Hillsborough; Interior Rockingham; Coastal Rockingham; Western And Central Hillsborough",
+        "sent": "2026-12-24T18:44:00-05:00",
+        "effective": "2026-12-24T18:44:00-05:00",
+        "onset": "2026-12-24T18:44:00-05:00",
+        "expires": "2026-12-25T06:45:00-05:00",
+        "ends": "2026-12-25T07:00:00-05:00",
+        "status": "Actual",
+        "messageType": "Update",
+        "category": "Met",
+        "severity": "Moderate",
+        "certainty": "Likely",
+        "urgency": "Expected",
+        "event": "Wind Advisory",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS Gray ME",
+        "headline": "Wind Advisory issued December 24 at 6:44PM EST until December 25 at 7:00AM EST by NWS Gray ME",
+        "description": "* WHAT...South winds 15 to 25 mph with gusts up to 45-50 mph\nexpected.\n\n* WHERE...Portions of south central, southwest, west central, and\nwestern Maine and central, northern, and southern New Hampshire.\n\n* WHEN...Until 7 AM EST Friday.\n\n* IMPACTS...Strong winds will down tree limbs and blow around\nunsecured objects. A few trees and power lines could be downed. The\npower outage threat is elevated.\n\n* ADDITIONAL DETAILS...The most continuous strong wind gusts will be\nalong the coast and towards Penobscot Bay tonight.",
+        "instruction": "Winds this strong can make driving difficult, especially for high\nprofile vehicles. Use extra caution.",
+        "response": "Execute",
+        "note": null,
+        "scope": "Public",
+        "code": "IPAWSv1.0",
+        "language": "en-US",
+        "web": "http://www.weather.gov",
+        "eventCode": {
+          "SAME": [
+            "NWS"
+          ],
+          "NationalWeatherService": [
+            "WIY"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.81961730c9ac424c83f7c470d16ba40ae2417e8f.001.1",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.81961730c9ac424c83f7c470d16ba40ae2417e8f.001.1",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0.81961730c9ac424c83f7c470d16ba40ae2417e8f.001.1",
+        "areaDesc": "Northern Oxford; Northern Franklin; Central Somerset; Southern Oxford; Southern Franklin; Southern Somerset; Interior York; Central Interior Cumberland; Androscoggin; Kennebec; Interior Waldo; Coastal York; Coastal Cumberland; Sagadahoc; Lincoln; Knox; Coastal Waldo; Interior Cumberland Highlands; Northern Coos; Southern Coos; Northern Grafton; Northern Carroll; Southern Grafton; Southern Carroll; Sullivan; Merrimack; Belknap; Strafford; Cheshire; Eastern Hillsborough; Interior Rockingham; Coastal Rockingham; Western And Central Hillsborough",
+        "sent": "2026-12-24T18:41:00-05:00",
+        "effective": "2026-12-24T18:41:00-05:00",
+        "onset": "2026-12-24T18:41:00-05:00",
+        "expires": "2026-12-25T06:45:00-05:00",
+        "ends": "2026-12-25T19:00:00-05:00",
+        "status": "Actual",
+        "messageType": "Update",
+        "category": "Met",
+        "severity": "Severe",
+        "certainty": "Possible",
+        "urgency": "Future",
+        "event": "Flood Watch",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS Gray ME",
+        "headline": "Flood Watch issued December 24 at 6:41PM EST until December 25 at 7:00PM EST by NWS Gray ME",
+        "description": "* WHAT...Flooding caused by excessive rainfall and melting snow is\nlikely.\n\n* WHERE...Portions of Maine, including the following areas,\nAndroscoggin, Central Interior Cumberland, Central Somerset,\nCoastal Cumberland, Coastal Waldo, Coastal York, Interior\nCumberland Highlands, Interior Waldo, Interior York, Kennebec,\nKnox, Lincoln, Northern Franklin, Northern Oxford, Sagadahoc,\nSouthern Franklin, Southern Oxford and Southern Somerset and New\nHampshire, including the following areas, Belknap, Cheshire,\nCoastal Rockingham, Eastern Hillsborough, Interior Rockingham,\nMerrimack, Northern Carroll, Northern Coos, Northern Grafton,\nSouthern Carroll, Southern Coos, Southern Grafton, Strafford,\nSullivan and Western And Central Hillsborough.\n\n* WHEN...Through Friday evening.\n\n* IMPACTS...Excessive runoff will result in flooding of rivers,\ncreeks, streams, and other low-lying and flood-prone locations.\nLow-water crossings may be flooded. Extensive street flooding and\nflooding of creeks and rivers are possible.\n\n* ADDITIONAL DETAILS...\n- Two to four inches of additional rain with locally higher amounts\nare expected into Friday. The primary risks for significant\nflooding are focused on the Upper Saco, Pemigewasset, Upper\nAndroscoggin, and Upper Kennebec river valleys where moderate to\nperhaps pockets of major flooding are possible. In addition\nsignificant urban and small stream flooding is possible. Please\nkeep an eye on the situation and listen for possible warnings.",
+        "instruction": "You should monitor later forecasts and be alert for possible Flood\nWarnings. Those living in areas prone to flooding should be prepared\nto take action should flooding develop.",
+        "response": "Prepare",
+        "note": null,
+        "scope": "Public",
+        "code": "IPAWSv1.0",
+        "language": "en-US",
+        "web": "http://www.weather.gov",
+        "eventCode": {
+          "SAME": [
+            "FFA"
+          ],
+          "NationalWeatherService": [
+            "FAA"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.96838212ee2c058227b7958f63111f04d4f06c1a.001.1",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.96838212ee2c058227b7958f63111f04d4f06c1a.001.1",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0.96838212ee2c058227b7958f63111f04d4f06c1a.001.1",
+        "areaDesc": "Shishmaref; Bering Strait Coast",
+        "sent": "2026-12-24T15:52:00-09:00",
+        "effective": "2026-12-24T15:52:00-09:00",
+        "onset": "2026-12-24T15:52:00-09:00",
+        "expires": "2026-12-25T03:00:00-09:00",
+        "ends": "2026-12-25T03:00:00-09:00",
+        "status": "Actual",
+        "messageType": "Update",
+        "category": "Met",
+        "severity": "Extreme",
+        "certainty": "Likely",
+        "urgency": "Expected",
+        "event": "Blizzard Warning",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS Fairbanks AK",
+        "headline": "Blizzard Warning issued December 24 at 3:52PM AKST until December 25 at 3:00AM AKST by NWS Fairbanks AK",
+        "description": "* WHAT...Blizzard conditions. Additional snow accumulations of one\ninch or less. Northeast winds gusting up to around 50 mph.\n\n* WHERE...Bering Strait Coast, Diomede, and Shishmaref.\n\n* WHEN...Until 3 AM AKST Friday.\n\n* IMPACTS...Travel could be very difficult. Areas of blowing snow\ncould significantly reduce visibility to 1/4 mile or less at times.",
+        "instruction": "Travel should be restricted to emergencies only. If you must travel,\nhave a winter survival kit with you. If you get stranded, stay with\nyour vehicle. Visit 511.alaska.gov or call 5 1 1 for the latest road\nconditions.",
+        "response": "Prepare",
+        "note": null,
+        "scope": "Public",
+        "code": "IPAWSv1.0",
+        "language": "en-US",
+        "web": "http://www.weather.gov",
+        "eventCode": {
+          "SAME": [
+            "BZW"
+          ],
+          "NationalWeatherService": [
+            "BZW"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.33cff7484ab06301a14d071ec49e9356da3f03c4.002.1",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.33cff7484ab06301a14d071ec49e9356da3f03c4.002.1",
+        "@type": "wx:Alert",
+        "id": "urn:oid:2.49.0.1.840.0.33cff7484ab06301a14d071ec49e9356da3f03c4.002.1",
+        "areaDesc": "Brooks, GA; Lowndes, GA",
+        "sent": "2026-12-24T23:32:00-05:00",
+        "effective": "2026-12-24T23:32:00-05:00",
+        "onset": "2026-12-24T23:32:00-05:00",
+        "expires": "2026-12-25T11:45:00-05:00",
+        "ends": null,
+        "status": "Actual",
+        "messageType": "Update",
+        "category": "Met",
+        "severity": "Severe",
+        "certainty": "Observed",
+        "urgency": "Immediate",
+        "event": "Flood Warning",
+        "sender": "w-nws.webmaster@noaa.gov",
+        "senderName": "NWS Tallahassee FL",
+        "headline": "Flood Warning issued December 24 at 11:32PM EST by NWS Tallahassee FL",
+        "description": "...The Flood Warning is extended for the following rivers in\nGeorgia...\n\nWithlacoochee River near Quitman (US 84) affecting Brooks and\nLowndes Counties.\n\n...The Flood Warning continues for the following rivers in Georgia...\n\nWithlacoochee River above Valdosta (Skipper Bridge Rd) affecting\nBrooks and Lowndes Counties.\n\n* WHAT...Minor flooding is occurring and minor flooding is forecast.\n\n* WHERE...Withlacoochee River above Valdosta (Skipper Bridge Rd).\n\n* WHEN...Until further notice.\n\n* IMPACTS...At 140.0 feet, Highway 122 east flooded near bridge.\nWater intrudes into backyards along Winding Way, Park Lane, and\nMeadowbrook Drive.\n\n* ADDITIONAL DETAILS...\n- At 10:30 PM EST Thursday the stage was 137.5 feet.\n- Bankfull stage is 131.0 feet.\n- Recent Activity...The maximum river stage in the 24 hours ending\nat 10:30 PM EST Thursday was 137.5 feet.\n- Forecast...The river is expected to rise to a crest of 140.3 feet\nSunday morning.\n- Flood stage is 135.0 feet.\n- Flood History...This crest compares to a previous crest of 140.3\nfeet on 04/04/2016.\n- http://www.weather.gov/safety/flood",
+        "instruction": "Turn around, don't drown when encountering flooded roads. Most flood\ndeaths occur in vehicles.\n\nMotorists should not attempt to drive around barricades or drive cars\nthrough flooded areas.\n\nAdditional information is available at www.weather.gov.\n\nThe next statement will be issued Friday morning at 1145 AM EST.",
+        "response": "Avoid",
+        "note": null,
+        "scope": "Public",
+        "code": "IPAWSv1.0",
+        "language": "en-US",
+        "web": "http://www.weather.gov",
+        "eventCode": {
+          "SAME": [
+            "FLS"
+          ],
+          "NationalWeatherService": [
+            "FLW"
+          ]
+        }
+      }
+    }
+  ]
+}

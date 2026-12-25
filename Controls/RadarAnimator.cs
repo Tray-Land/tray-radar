@@ -294,6 +294,22 @@ internal sealed class RadarAnimator
     }
 
     /// <summary>
+    /// Creates a layer for NOAA tiles that loads as soon as it's on the map but can't be seen until
+    /// its opacity is raised.
+    /// </summary>
+    internal static TileLayer CreateHiddenLayer(string tileUrl) => new(new TileLayerOptions
+    {
+        TileUrl = tileUrl,
+        TileSize = 256,
+        MaxSourceZoom = 12,
+        Bounds = ConusBounds,
+    })
+    {
+        FadeDuration = TimeSpan.Zero,
+        Opacity = PrefetchOpacity,
+    };
+
+    /// <summary>
     /// Waits until the map has drawn the tiles for its current view, or <paramref name="timeout"/>.
     /// Returns true only when the map confirmed it.
     /// </summary>
@@ -349,17 +365,7 @@ internal sealed class RadarAnimator
                 continue;
             }
 
-            TileLayer layer = new(new TileLayerOptions
-            {
-                TileUrl = RadarService.BuildTileUrl(time),
-                TileSize = 256,
-                MaxSourceZoom = 12,
-                Bounds = ConusBounds,
-            })
-            {
-                FadeDuration = TimeSpan.Zero,
-                Opacity = PrefetchOpacity,
-            };
+            TileLayer layer = CreateHiddenLayer(RadarService.BuildTileUrl(time));
 
             // Radar frames sit at the bottom of the public layers so pins stay on top.
             _map.Layers.Insert(0, layer);

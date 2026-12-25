@@ -24,7 +24,7 @@ Statuses: **To do**, **In progress**, **Done**, **Needs decision** (waiting on t
 | [FIX-2](#fix-2-refreshing-undoes-scrubbing) | Refreshing undoes scrubbing | Small | Done | "Keep radar frames and map position across changes" |
 | [FIX-3](#fix-3-changing-any-map-setting-resets-the-map) | Changing any map setting resets the map | Small | Done | "Keep radar frames and map position across changes" |
 | [TEST-1](#test-1-add-a-test-project) | Add a test project | Small | Done | "Keep radar frames and map position across changes" |
-| [FEAT-1](#feat-1-severe-weather-warnings) | Severe weather warnings | Medium | To do | |
+| [FEAT-1](#feat-1-severe-weather-warnings) | Severe weather warnings | Medium | Done | "Show weather warnings and alerts" |
 | [FEAT-2](#feat-2-rain-or-snow-view) | Rain or snow view | Small | To do | |
 | [FEAT-3](#feat-3-next-few-hours) | Next few hours | Medium | To do | |
 | [FEAT-4](#feat-4-alaska-hawaii-puerto-rico-and-guam) | Alaska, Hawaii, Puerto Rico and Guam | Medium | To do | |
@@ -195,16 +195,25 @@ Approach: show an `InfoBar` in the flyout's overlay, near the existing `Connecti
 
 **Not included.** Notifications while the flyout is closed. That needs the open decision above.
 
+**Outcome.** Four things differ from the approach above:
+
+- Warning areas use the `wwa_warnings` style, which draws outlines only. The fill style hides the radar and gives severe thunderstorm and special marine warnings the same color. As outlines, they're yellow and orange.
+- Tiles do include a time. The map doesn't report tiles that fail to load, so `WarningOverlay` reads the layer's latest time first. That shows whether the service is up, and a new time means a new address, so new tiles are fetched.
+- The overlay refreshes on its own 2-minute timer, not with the radar, so a radar failure doesn't hold it up.
+- The banner is one large button (`Controls/AlertBanner`), not an `InfoBar`. An `InfoBar` with an action button would take three rows at this width.
+
+`api.weather.gov` answers 400 for a point outside the United States. The app's lower-48 box includes places such as Toronto, so the flyout says that alerts aren't available there.
+
 **Done when**
 
-- [ ] Warning areas show on the map and can be turned off.
-- [ ] The pin stays on top, and the radar stays readable underneath.
-- [ ] An active alert shows a banner, and no alert shows nothing.
-- [ ] Several alerts at once are handled.
-- [ ] A failed alert request doesn't affect the radar and never looks like "no alerts".
-- [ ] All requests stop when the flyout hides.
-- [ ] Alert parsing and ranking are tested with saved JSON.
-- [ ] The README and the About credits are updated.
+- [x] Warning areas show on the map and can be turned off.
+- [x] The pin stays on top, and the radar stays readable underneath.
+- [x] An active alert shows a banner, and no alert shows nothing.
+- [x] Several alerts at once are handled.
+- [x] A failed alert request doesn't affect the radar and never looks like "no alerts".
+- [x] All requests stop when the flyout hides.
+- [x] Alert parsing and ranking are tested with saved JSON.
+- [x] The README and the About credits are updated.
 
 ### FEAT-2: Rain or snow view
 
@@ -357,10 +366,11 @@ The toolbar shows only a clock time. If NOAA stops publishing but its server sti
 The app itself handles only Escape. Add Space to play or pause, and comma and period to step back and forward.
 
 - The map control has its own keyboard handling, so leave the arrow keys alone.
-- Ignore the shortcuts while the settings page is open, or typing in its controls will trigger them.
+- **Escape doesn't hide the flyout while the map has focus**, which it does right after opening. It works from a toolbar button. The same happens in commit `1fd153f`, so it predates FEAT-1. The map control probably handles the key first, so new shortcuts may hit the same problem. Fix Escape here too.
+- Ignore the shortcuts while the settings or alerts page is open, or typing in its controls will trigger them.
 - Make sure Space still presses a focused button.
 
-- [ ] The shortcuts work right after opening, with no click first.
+- [ ] The shortcuts, including Escape, work right after opening, with no click first.
 - [ ] Tooltips mention them, and so does the README.
 
 ### POL-4: README catch-up
@@ -397,3 +407,4 @@ Checked on 2026-12-24 with neutral test locations. None of these need a key.
 |---|---|
 | 2026-12-24 | Reviewed the code, tested the services and wrote this file. No items started. The app wasn't run, so effects described above come from the code and from service responses. |
 | 2026-12-24 | Did TEST-1, FIX-1, FIX-2, FIX-3 and POL-5. Checked in the running app with simulated new scans every 15 seconds: one new frame per refresh, no blink at 30 fps, and scrubbing and panning kept. Not checked in the app: the network-change half of POL-5, and a Windows theme change. For later items: `dotnet test TrayRadar.Tests` runs the tests, and new pure classes need a link in its `.csproj`. To check the UI while another copy is running, build a copy of the source with a different `Identity/@Name` and different mutex and event names in `App.xaml.cs`. |
+| 2026-12-24 | Did FEAT-1. Checked in the running app with live alerts in Maine, in both themes, and in the trimmed Release package. Also checked with simulated failures and a local tile server: outlines swap with no gap, known warnings and alerts stay up during an outage, and nothing is requested after hiding. Not checked: a real loss of network, and Narrator reading the banner aloud. For later items: `ForegroundPoller` runs any "only while visible" request with backoff (FEAT-3). `WmsTiles` reads times and builds addresses for any NOAA layer (FEAT-2, FEAT-4). `NoaaHttp` is the shared HTTP client. FEAT-3 will also get errors for places outside the US. POL-3 now includes an Escape bug. A plain `dotnet publish` folder crashes at startup because `Assets` is missing. To check a Release build, unpack the `.msix` instead. |

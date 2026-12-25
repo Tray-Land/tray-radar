@@ -1,0 +1,9 @@
+{
+    "@context": {
+        "@version": "1.1"
+    },
+    "type": "FeatureCollection",
+    "features": [],
+    "title": "Current watches, warnings, and advisories for 30 N, 75 W",
+    "updated": "2026-12-25T05:00:00+00:00"
+}
