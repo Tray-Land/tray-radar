@@ -111,7 +111,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         Map.Layers.Add(_pinLayer);
 
         Root.ActualThemeChanged += (_, _) => ApplyMapStyle();
-        SettingsService.MapSettingsChanged += OnMapSettingsChanged;
+        SettingsService.MapSettingChanged += OnMapSettingChanged;
         ApplyMapStyle();
         UpdateHomePin();
     }
@@ -241,7 +241,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
             _settingsPage = null;
         }
 
-        SettingsService.MapSettingsChanged -= OnMapSettingsChanged;
+        SettingsService.MapSettingChanged -= OnMapSettingChanged;
         ConnectivityService.NetworkStatusChanged -= OnNetworkStatusChanged;
         Activated -= OnWindowActivated;
         AppWindow.Closing -= OnAppWindowClosing;
@@ -359,14 +359,27 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
     private void ResetSaveViewIcon() => SaveViewIcon.Glyph = "";
 
-    private void OnMapSettingsChanged(object? sender, EventArgs e)
+    private void OnMapSettingChanged(object? sender, MapSetting setting)
     {
-        ApplyMapStyle();
-        _radar.Opacity = SettingsService.RadarOpacity;
-        UpdateHomePin();
-        if (_isPopupVisible)
+        switch (setting)
         {
-            _ = GoToDefaultViewAsync(MapAnimationKind.Default);
+            case MapSetting.Style:
+                ApplyMapStyle();
+                break;
+            case MapSetting.Opacity:
+                _radar.Opacity = SettingsService.RadarOpacity;
+                break;
+            case MapSetting.Pin:
+                UpdateHomePin();
+                break;
+            case MapSetting.View:
+                UpdateHomePin();
+                if (_isPopupVisible)
+                {
+                    _ = GoToDefaultViewAsync(MapAnimationKind.Default);
+                }
+
+                break;
         }
     }
 
@@ -380,7 +393,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         }
 
         bool dark = Root.ActualTheme == ElementTheme.Dark;
-        Map.MapStyle = SettingsService.BasemapStyle switch
+        MapStyle style = SettingsService.BasemapStyle switch
         {
             BasemapStyle.Road => MapStyle.Road,
             BasemapStyle.Night => MapStyle.Night,
@@ -390,8 +403,15 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         };
 
         // Match the cover to the basemap's overall tone so the reveal doesn't flash either way.
-        bool darkMap = Map.MapStyle is MapStyle.Night or MapStyle.GrayscaleDark or MapStyle.SatelliteWithRoads;
+        bool darkMap = style is MapStyle.Night or MapStyle.GrayscaleDark or MapStyle.SatelliteWithRoads;
         MapCover.RequestedTheme = darkMap ? ElementTheme.Dark : ElementTheme.Light;
+        if (Map.MapStyle == style)
+        {
+            // Such as a Windows theme change with a basemap that doesn't follow it.
+            return;
+        }
+
+        Map.MapStyle = style;
 
         // A style change makes the map clear to light gray again, so cover it until tiles redraw.
         if (_mapRevealStarted)
@@ -482,7 +502,8 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         // Raised on a background thread; recheck right away rather than waiting for the next refresh.
         DispatcherQueue.TryEnqueue(() =>
         {
-            if (_isPopupVisible)
+            // The radar is paused behind the settings page; going back to the map refreshes old data.
+            if (_isPopupVisible && !IsShowingSettings)
             {
                 _ = _radar.RefreshAsync();
             }

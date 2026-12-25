@@ -17,6 +17,8 @@
     <!-- WinUIEx WindowEx.Icon is obsolete; the warning comes from generated XamlTypeInfo. -->
     <NoWarn>$(NoWarn);CS0618</NoWarn>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <!-- This project sits in the repo root, so keep its default globs out of the test project's folder. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);TrayRadar.Tests\**</DefaultItemExcludes>
   </PropertyGroup>
 
 

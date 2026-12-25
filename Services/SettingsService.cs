@@ -18,6 +18,17 @@ public enum BasemapStyle
     Satellite,
 }
 
+/// <summary>The part of the map a changed setting affects.</summary>
+public enum MapSetting
+{
+    Style,
+    Opacity,
+    Pin,
+
+    /// <summary>The home location or the default view.</summary>
+    View,
+}
+
 /// <summary>
 /// Typed wrapper over <see cref="ApplicationData.LocalSettings"/>. Every read falls back to a
 /// default so a missing or corrupt value never crashes the app.
@@ -26,8 +37,8 @@ internal static class SettingsService
 {
     public const double DefaultZoomLevel = 7;
 
-    /// <summary>Raised after a setting that affects the map (style, opacity, location) changes.</summary>
-    public static event EventHandler? MapSettingsChanged;
+    /// <summary>Raised after a setting that affects the map changes, with the part it affects.</summary>
+    public static event EventHandler<MapSetting>? MapSettingChanged;
 
     public static bool IsOnboarded
     {
@@ -70,20 +81,20 @@ internal static class SettingsService
     public static BasemapStyle BasemapStyle
     {
         get => (BasemapStyle)Get(nameof(BasemapStyle), (int)BasemapStyle.Auto);
-        set { Set(nameof(BasemapStyle), (int)value); RaiseMapSettingsChanged(); }
+        set { Set(nameof(BasemapStyle), (int)value); RaiseMapSettingChanged(MapSetting.Style); }
     }
 
     public static double RadarOpacity
     {
         get => Math.Clamp(Get(nameof(RadarOpacity), 0.75), 0.1, 1.0);
-        set { Set(nameof(RadarOpacity), Math.Clamp(value, 0.1, 1.0)); RaiseMapSettingsChanged(); }
+        set { Set(nameof(RadarOpacity), Math.Clamp(value, 0.1, 1.0)); RaiseMapSettingChanged(MapSetting.Opacity); }
     }
 
     /// <summary>Whether the flyout marks the home location on the map.</summary>
     public static bool ShowLocationPin
     {
         get => Get(nameof(ShowLocationPin), true);
-        set { Set(nameof(ShowLocationPin), value); RaiseMapSettingsChanged(); }
+        set { Set(nameof(ShowLocationPin), value); RaiseMapSettingChanged(MapSetting.Pin); }
     }
 
     /// <summary>Saves a new home location and resets the default view to center on it.</summary>
@@ -99,10 +110,10 @@ internal static class SettingsService
     {
         DefaultCenter = null;
         DefaultZoom = DefaultZoomLevel;
-        RaiseMapSettingsChanged();
+        RaiseMapSettingChanged(MapSetting.View);
     }
 
-    public static void RaiseMapSettingsChanged() => MapSettingsChanged?.Invoke(null, EventArgs.Empty);
+    private static void RaiseMapSettingChanged(MapSetting setting) => MapSettingChanged?.Invoke(null, setting);
 
     private static (double, double)? GetPoint(string latKey, string lonKey)
     {

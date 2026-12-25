@@ -16,9 +16,6 @@ internal static class RadarService
     /// <summary>Frames in the animation loop.</summary>
     public const int FrameCount = 10;
 
-    /// <summary>Minimum spacing between animation frames (the source publishes every ~2 minutes).</summary>
-    private static readonly TimeSpan FrameSpacing = TimeSpan.FromMinutes(6);
-
     private static readonly HttpClient s_http = CreateClient();
 
     public const string Attribution = "Radar: NOAA / National Weather Service";
@@ -42,26 +39,12 @@ internal static class RadarService
             return [];
         }
 
-        List<DateTime> all = values
+        IEnumerable<DateTime> scans = values
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(v => DateTime.TryParse(v, CultureInfo.InvariantCulture,
                 DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime t) ? t : (DateTime?)null)
-            .OfType<DateTime>()
-            .Order()
-            .ToList();
-
-        // Walk back from the newest scan, keeping frames at least FrameSpacing apart.
-        List<DateTime> picked = [];
-        for (int i = all.Count - 1; i >= 0 && picked.Count < FrameCount; i--)
-        {
-            if (picked.Count == 0 || picked[^1] - all[i] >= FrameSpacing - TimeSpan.FromSeconds(30))
-            {
-                picked.Add(all[i]);
-            }
-        }
-
-        picked.Reverse();
-        return picked;
+            .OfType<DateTime>();
+        return FramePicker.Pick(scans, FrameCount);
     }
 
     /// <summary>

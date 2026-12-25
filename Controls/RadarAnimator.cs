@@ -14,7 +14,8 @@ namespace TrayRadar.Controls;
 /// (WinUIEx.Maps skips tile acquisition for layers at opacity 0); only the current frame shows at
 /// the user's opacity. The map exposes no tile-loaded signal, so playback holds on the current
 /// frame until the next one has been prefetching for <see cref="WarmUp"/>, rather than flashing
-/// to an empty map.
+/// to an empty map. A refresh loads new frames behind the ones on screen, and they join the loop
+/// only once they've drawn.
 /// </remarks>
 internal sealed class RadarAnimator
 {
@@ -33,7 +34,10 @@ internal sealed class RadarAnimator
     private readonly MapControl _map;
     private readonly DispatcherQueueTimer _stepTimer;
     private readonly DispatcherQueueTimer _refreshTimer;
-    private readonly List<(DateTime? Time, TileLayer Layer, DateTime AddedUtc)> _frames = [];
+    private readonly List<RadarFrame> _frames = [];
+
+    // Frames whose tiles are loading behind the ones on screen; ShowFrames moves them to _frames.
+    private readonly List<RadarFrame> _incoming = [];
     private int _current = -1;
     private double _opacity = SettingsService.RadarOpacity;
     private bool _refreshing;
@@ -237,33 +241,46 @@ internal sealed class RadarAnimator
                 _lastRefreshUtc = DateTime.UtcNow;
             }
 
-            if (LastRefreshFailed && !failed)
-            {
-                // Back online: rebuild every frame layer so tiles that failed while offline are
-                // requested again instead of staying blank.
-                ClearFrames();
-            }
-
+            // Back online: rebuild every frame layer so tiles that failed while offline are requested
+            // again instead of staying blank.
+            bool rebuild = LastRefreshFailed && !failed;
             LastRefreshFailed = failed;
             _refreshTimer.Interval = failed ? FailedRefreshRetry : RefreshInterval;
 
-            if (times.Count == 0)
+            List<DateTime?> wanted = [.. times.Select(t => (DateTime?)t)];
+            if (wanted.Count == 0)
             {
-                // Couldn't read the time dimension: fall back to the service's default (latest) scan.
-                if (_frames.Count == 0)
-                {
-                    ReplaceFrames([null]);
-                }
-            }
-            else
-            {
-                ReplaceFrames(times.Select(t => (DateTime?)t).ToList());
+                // Couldn't read the scan times: keep what's there, or fall back to the service's
+                // default (latest) scan.
+                wanted = _frames.Count == 0 ? [null] : FrameTimes();
             }
 
-            // Stay "loading" until the map has actually drawn the radar tiles, not just the frame list.
+            // Swap right away when there's no good radar on screen to keep showing.
+            bool showAtOnce = _frames.Count == 0 || rebuild;
+            LoadFrames(wanted, reuseExisting: !rebuild);
+            if (showAtOnce)
+            {
+                ShowFrames(wanted);
+            }
+
             if (!failed)
             {
-                await WaitForTilesAsync(_map, TileLoadTimeout, TileLoadFallbackDelay);
+                // Stay "loading" until the map has actually drawn the radar tiles, not just the frame list.
+                bool drawn = await WaitForTilesAsync(_map, TileLoadTimeout, TileLoadFallbackDelay);
+                if (generation != _generation)
+                {
+                    return;
+                }
+
+                if (!showAtOnce)
+                {
+                    if (drawn)
+                    {
+                        _incoming.ForEach(frame => frame.ReadyUtc = DateTime.UtcNow);
+                    }
+
+                    ShowFrames(wanted);
+                }
             }
         }
         finally
@@ -278,13 +295,14 @@ internal sealed class RadarAnimator
 
     /// <summary>
     /// Waits until the map has drawn the tiles for its current view, or <paramref name="timeout"/>.
+    /// Returns true only when the map confirmed it.
     /// </summary>
     /// <remarks>
     /// WinUIEx.Maps has no public tile-loaded signal. Its internal CaptureRenderedFrameAsync waits
     /// for the current tile wave and a completed GPU frame, so use it when present and fall back to
     /// a fixed delay otherwise.
     /// </remarks>
-    internal static async Task WaitForTilesAsync(MapControl map, TimeSpan timeout, TimeSpan fallbackDelay)
+    internal static async Task<bool> WaitForTilesAsync(MapControl map, TimeSpan timeout, TimeSpan fallbackDelay)
     {
         using CancellationTokenSource cts = new(timeout);
         try
@@ -293,7 +311,7 @@ internal sealed class RadarAnimator
             if (capture?.Invoke(map, [cts.Token]) is Task frame)
             {
                 await frame.WaitAsync(cts.Token);
-                return;
+                return true;
             }
 
             await Task.Delay(fallbackDelay);
@@ -303,36 +321,30 @@ internal sealed class RadarAnimator
             // Timed out (e.g. offline) or the internal API changed: stop waiting on whatever is there.
             System.Diagnostics.Debug.WriteLine($"Map tile wait ended early: {ex.Message}");
         }
+
+        return false;
     }
+
+    private List<DateTime?> FrameTimes() => [.. _frames.Select(frame => frame.Time)];
 
     private void ClearFrames()
     {
-        foreach ((_, TileLayer layer, _) in _frames)
+        foreach (RadarFrame frame in _frames.Concat(_incoming))
         {
-            _map.Layers.Remove(layer);
+            _map.Layers.Remove(frame.Layer);
         }
 
         _frames.Clear();
+        _incoming.Clear();
         _current = -1;
     }
 
-    private void ReplaceFrames(IReadOnlyList<DateTime?> times)
+    /// <summary>Adds a hidden layer, which starts loading its tiles, for each wanted scan that needs one.</summary>
+    private void LoadFrames(IReadOnlyList<DateTime?> wanted, bool reuseExisting)
     {
-        HashSet<DateTime?> wanted = [.. times];
-
-        // Drop frames that aged out; keep existing layers (and their loaded tiles) that remain.
-        for (int i = _frames.Count - 1; i >= 0; i--)
+        foreach (DateTime? time in wanted)
         {
-            if (!wanted.Contains(_frames[i].Time))
-            {
-                _map.Layers.Remove(_frames[i].Layer);
-                _frames.RemoveAt(i);
-            }
-        }
-
-        foreach (DateTime? time in times)
-        {
-            if (_frames.Any(f => f.Time == time))
+            if (reuseExisting && _frames.Exists(frame => frame.Time == time))
             {
                 continue;
             }
@@ -351,22 +363,44 @@ internal sealed class RadarAnimator
 
             // Radar frames sit at the bottom of the public layers so pins stay on top.
             _map.Layers.Insert(0, layer);
-            _frames.Add((time, layer, DateTime.UtcNow));
+            _incoming.Add(new RadarFrame(time, layer) { ReadyUtc = DateTime.UtcNow + WarmUp });
+        }
+    }
+
+    /// <summary>Makes the wanted scans (oldest first) the loop's frames and drops the layers of all others.</summary>
+    private void ShowFrames(IReadOnlyList<DateTime?> wanted)
+    {
+        List<RadarFrame> frames = [];
+        foreach (DateTime? time in wanted)
+        {
+            // Prefer the incoming layer: after an outage it replaces one whose tiles may have failed.
+            RadarFrame? frame = _incoming.Find(f => f.Time == time) ?? _frames.Find(f => f.Time == time);
+            if (frame is not null)
+            {
+                frames.Add(frame);
+            }
         }
 
-        _frames.Sort((a, b) => Nullable.Compare(a.Time, b.Time));
-        if (!IsPlaying || _current >= _frames.Count || _current < 0)
-        {
-            _current = _frames.Count - 1;
-        }
+        List<RadarFrame> retired = [.. _frames.Except(frames)];
+        _current = FramePicker.SelectAfterChange(FrameTimes(), _current, wanted, IsPlaying);
+        _frames.Clear();
+        _frames.AddRange(frames);
+        _incoming.Clear();
 
         if (_frames.Count < 2 && IsPlaying)
         {
             Stop();
-            return;
+        }
+        else
+        {
+            ApplyVisibility();
         }
 
-        ApplyVisibility();
+        // Last, so the frame that takes over is already showing when the old one goes.
+        foreach (RadarFrame frame in retired)
+        {
+            _map.Layers.Remove(frame.Layer);
+        }
     }
 
     private void Step()
@@ -377,7 +411,7 @@ internal sealed class RadarAnimator
         }
 
         int next = (_current + 1) % _frames.Count;
-        bool buffering = DateTime.UtcNow - _frames[next].AddedUtc < WarmUp;
+        bool buffering = DateTime.UtcNow < _frames[next].ReadyUtc;
         if (buffering)
         {
             if (!IsBuffering)
@@ -420,5 +454,16 @@ internal sealed class RadarAnimator
         }
 
         FrameChanged?.Invoke(this, _current >= 0 && _current < _frames.Count ? _frames[_current].Time : null);
+    }
+
+    /// <summary>One radar scan (null time if unknown) and the map layer that draws it.</summary>
+    private sealed class RadarFrame(DateTime? time, TileLayer layer)
+    {
+        public DateTime? Time { get; } = time;
+
+        public TileLayer Layer { get; } = layer;
+
+        /// <summary>When the frame's tiles can be assumed loaded, so the loop may show it.</summary>
+        public DateTime ReadyUtc { get; set; }
     }
 }
