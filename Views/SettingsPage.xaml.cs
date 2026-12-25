@@ -31,6 +31,12 @@ public sealed partial class SettingsPage : Page
     public void OnShown()
     {
         ResetDoneText.Text = string.Empty;
+
+        // The flyout's forecast button changes this too.
+        _loading = true;
+        ForecastToggle.IsOn = SettingsService.ShowForecast;
+        _loading = false;
+
         _ = LoadStartupStateAsync();
         BackButton.Focus(FocusState.Programmatic);
     }
@@ -96,6 +102,14 @@ public sealed partial class SettingsPage : Page
         if (!_loading)
         {
             SettingsService.ShowWarningAreas = WarningAreasToggle.IsOn;
+        }
+    }
+
+    private void ForecastToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (!_loading)
+        {
+            SettingsService.ShowForecast = ForecastToggle.IsOn;
         }
     }
 

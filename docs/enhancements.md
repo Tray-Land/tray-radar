@@ -26,7 +26,7 @@ Statuses: **To do**, **In progress**, **Done**, **Needs decision** (waiting on t
 | [TEST-1](#test-1-add-a-test-project) | Add a test project | Small | Done | "Keep radar frames and map position across changes" |
 | [FEAT-1](#feat-1-severe-weather-warnings) | Severe weather warnings | Medium | Done | "Show weather warnings and alerts" |
 | [FEAT-2](#feat-2-rain-or-snow-view) | Rain or snow view | Small | Done | "Add a rain or snow view and a color key" |
-| [FEAT-3](#feat-3-next-few-hours) | Next few hours | Medium | To do | |
+| [FEAT-3](#feat-3-next-few-hours) | Next few hours | Medium | Done | "Show the next few hours of forecast" |
 | [FEAT-4](#feat-4-alaska-hawaii-puerto-rico-and-guam) | Alaska, Hawaii, Puerto Rico and Guam | Medium | To do | |
 | [FEAT-5](#feat-5-tray-icon-that-shows-rain-at-your-location) | Tray icon that shows rain at your location | Medium | Needs decision | |
 | [POL-1](#pol-1-color-key) | Color key | Small | Done | "Add a rain or snow view and a color key" |
@@ -270,13 +270,15 @@ The forecast is for the saved location, not wherever the map has been panned to,
 
 **Privacy.** The same rounding and README note as FEAT-1.
 
+**Outcome.** The strip has its own row under the map, so it can't cover the credits or the color key, and copied images stop at the map's bottom edge. It shows six hours, starting with the one in progress. `ForecastCache` is static, because the window is rebuilt after a minute hidden. The lookup address is saved, and looked up again if it starts answering 404. `api.weather.gov/points` answers 404 (not 400, as alerts do) outside the United States, and the strip just stays hidden. The map gets shorter when the strip first appears. A button beside the color key's, at the lower left of the map, shows or hides the strip. The map's credits share that row and wrap beside the buttons. `ShareBottomRowWithCredits` does this by setting the margin of `PART_AttributionContainer` in the map control's template, so check it after upgrading WinUIEx.Maps.
+
 **Done when**
 
-- [ ] The strip shows the right hours in local time.
-- [ ] It can be turned off.
-- [ ] Reopening the flyout soon after doesn't download the forecast again.
-- [ ] A failed request hides the strip and leaves the radar alone.
-- [ ] Parsing and hour selection are tested with saved JSON.
+- [x] The strip shows the right hours in local time.
+- [x] It can be turned off.
+- [x] Reopening the flyout soon after doesn't download the forecast again.
+- [x] A failed request hides the strip and leaves the radar alone.
+- [x] Parsing and hour selection are tested with saved JSON.
 
 ### FEAT-4: Alaska, Hawaii, Puerto Rico and Guam
 
@@ -425,3 +427,4 @@ Checked on 2026-12-24 with neutral test locations. None of these need a key.
 | 2026-12-24 | Did FEAT-2 and POL-1, on top of the uncommitted FEAT-1. Checked in the running app: both views in light and dark, the key over every basemap, switching while paused and while playing, 20 quick switches, the choice kept after a restart, nothing running after hiding, and a simulated outage. The trimmed Release build ran too, but was built just before the last two small fixes (retry timer, key margin). Not checked: high contrast, large text sizes, Narrator reading aloud, and colors above 64 dBZ. For later items: POL-2 has room for the age now that the toolbar shows only the time. FEAT-4 can add a region to `RadarService.Layer` and `Endpoint`. To test without the flyout closing, turn off `HideIfFocusLeftWindow` in the test copy. |
 | 2026-12-25 | Fixed the freeze and the held frame when switching between the radar and rain or snow views (see the follow-up under FEAT-2). Checked in a test copy, old code against new. A press froze the app for 1.6 to 1.8 seconds before and about 0.4 after, and the old view stayed up for about 0.25 seconds instead of up to 1.8. Also checked with random switching, hiding, zooming and outages, with button presses arriving during a switch, against NOAA's real tiles, and in the trimmed Release package. The two views were never on screen together, before or after the fix. The first switch to a view still waits for its tiles to download. For later items: change map layers in one go through `RadarAnimator.ChangeLayers`, never in a loop. |
 | 2026-12-25 | Did POL-2, on top of the uncommitted FEAT-1, FEAT-2 and POL-1. Checked in a test copy with recent scans hidden, to act as if NOAA had stopped publishing: the notice shows, gives way to an outage, stays through playing and switching views, and clears on recovery. Also checked: light and dark, wide time formats, the age moving on with no refresh, and no timer ticks while hidden or behind Settings. The trimmed Release package ran too. Not checked: high contrast, large text sizes, Narrator reading aloud, and waking from sleep. For later items: the toolbar text has no room left. Give each named element in XAML its own line, or the build fails with WMC0610. A second `winapp run` closes the running copy, so to open a test copy's flyout, start `shell:AppsFolder\<package family name>!App` instead. |
+| 2026-12-25 | Did FEAT-3. Checked in a test copy: hours in local time, light and dark, turning it off, copying as image, no new download after the window closed and reopened, a simulated failure and recovery, and a change of ZIP code. The trimmed Release package ran too. Not checked: high contrast, large text sizes, Narrator reading aloud, the smallest flyout height, and a place outside the United States in the app. For later items: the flyout's root grid now has two rows, so anything that covers it must span both (`AddCoveringPage`). FEAT-4 should need no forecast changes, because the forecast takes any point the Weather Service covers. |

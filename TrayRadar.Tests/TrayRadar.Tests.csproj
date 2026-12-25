@@ -27,6 +27,8 @@
   <ItemGroup>
     <Compile Include="..\Services\AlertService.cs" Link="App\AlertService.cs" />
     <Compile Include="..\Services\ConnectionStatus.cs" Link="App\ConnectionStatus.cs" />
+    <Compile Include="..\Services\ForecastCache.cs" Link="App\ForecastCache.cs" />
+    <Compile Include="..\Services\ForecastService.cs" Link="App\ForecastService.cs" />
     <Compile Include="..\Services\FramePicker.cs" Link="App\FramePicker.cs" />
     <Compile Include="..\Services\NoaaHttp.cs" Link="App\NoaaHttp.cs" />
     <Compile Include="..\Services\PollSchedule.cs" Link="App\PollSchedule.cs" />

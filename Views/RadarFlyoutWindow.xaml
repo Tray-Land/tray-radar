@@ -20,6 +20,12 @@
             <KeyboardAccelerator Key="Escape" Invoked="Escape_Invoked" />
         </Grid.KeyboardAccelerators>
 
+        <!--  The forecast has its own row, so it never covers the map or its credits  -->
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
         <Grid.Resources>
             <Storyboard x:Name="MapCoverFadeOut" Completed="MapCoverFadeOut_Completed">
                 <DoubleAnimation
@@ -42,8 +48,8 @@
             IsHitTestVisible="False" />
 
         <!--
-            Just above the map credits, which have to stay visible. ApplyMapStyle raises it for
-            credits that take two lines. Not in Overlay, so copied images include it.
+            Just above the map credits, which have to stay visible. ShareBottomRowWithCredits raises it
+            when they take two lines. Not in Overlay, so copied images include it.
         -->
         <controls:ColorKey
             x:Name="RadarKey"
@@ -52,28 +58,50 @@
             Visibility="Collapsed" />
 
         <!--  In the corner, level with the credits. Left out of copied images, unlike the key.  -->
-        <Border
-            x:Name="KeyButtonHost"
+        <StackPanel
+            x:Name="CornerButtons"
             Margin="4"
             HorizontalAlignment="Left"
             VerticalAlignment="Bottom"
-            Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
-            BorderThickness="1"
-            CornerRadius="6">
-            <ToggleButton
-                x:Name="ColorKeyButton"
-                Width="22"
-                Height="22"
-                MinWidth="22"
-                MinHeight="22"
-                AutomationProperties.Name="Color key"
-                Click="ColorKeyButton_Click"
-                Style="{StaticResource ToolbarToggleButtonStyle}"
-                ToolTipService.ToolTip="Color key">
-                <FontIcon FontSize="13" Glyph="&#xE946;" />
-            </ToggleButton>
-        </Border>
+            Orientation="Horizontal"
+            Spacing="4">
+            <Border
+                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
+                BorderThickness="1"
+                CornerRadius="6">
+                <ToggleButton
+                    x:Name="ColorKeyButton"
+                    Width="22"
+                    Height="22"
+                    MinWidth="22"
+                    MinHeight="22"
+                    AutomationProperties.Name="Color key"
+                    Click="ColorKeyButton_Click"
+                    Style="{StaticResource ToolbarToggleButtonStyle}"
+                    ToolTipService.ToolTip="Color key">
+                    <FontIcon FontSize="13" Glyph="&#xE946;" />
+                </ToggleButton>
+            </Border>
+            <Border
+                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
+                BorderThickness="1"
+                CornerRadius="6">
+                <ToggleButton
+                    x:Name="ForecastButton"
+                    Width="22"
+                    Height="22"
+                    MinWidth="22"
+                    MinHeight="22"
+                    AutomationProperties.Name="Forecast"
+                    Click="ForecastButton_Click"
+                    Style="{StaticResource ToolbarToggleButtonStyle}"
+                    ToolTipService.ToolTip="Forecast">
+                    <FontIcon FontSize="13" Glyph="&#xE9CA;" />
+                </ToggleButton>
+            </Border>
+        </StackPanel>
 
         <StackPanel
             x:Name="Overlay"
@@ -256,5 +284,10 @@
                 </Grid>
             </Border>
         </StackPanel>
+
+        <controls:ForecastStrip
+            x:Name="Forecast"
+            Grid.Row="1"
+            Visibility="Collapsed" />
     </Grid>
 </ex:WindowEx>

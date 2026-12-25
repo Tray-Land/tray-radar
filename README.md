@@ -15,6 +15,7 @@ Tray Radar is a WinUI 3 app that lives in the Windows notification area. It has 
 - **Color key:** the ⓘ button at the lower left of the map shows or hides it, and the app remembers your choice. It's hidden until you turn it on. It explains the colors of the current view, and is included in copied images while shown. For strength it uses the FAA's words for weather radar: light (below 30 dBZ), moderate (to 40), heavy (to 50) and extreme.
 - **Warnings on the map:** outlines the areas under a National Weather Service tornado (red), severe thunderstorm (yellow), flash flood (green), snow squall (purple) or special marine (orange) warning. You can turn them off in Settings.
 - **Alerts at your location:** a banner shows the most serious weather alert in effect there, of any type, and how many more there are. Click it to read them all in full. With no alerts, there's no banner. Alerts are checked only while the flyout is open, so there are no notifications.
+- **Next few hours:** a strip under the map shows the hour in progress and the five after it at your location: temperature and chance of precipitation, with the forecast's short description on hover. It's the National Weather Service hourly forecast, for your saved location rather than wherever you've moved the map. It's downloaded again only when it's more than 30 minutes old, is left out of copied images, and hides if it can't be fetched. The thermometer button at the lower left of the map shows or hides it, as does a switch in Settings.
 - **Basemap:** Azure Maps, rendered with [WinUIEx.Maps](https://github.com/dotMorten/WinUIEx.Maps). Styles: match Windows theme, Road, Night, Grayscale, Satellite.
 - **Location:** your device location or a US ZIP code. ZIP codes are looked up offline in the bundled Census ZCTA centroids.
 - **Coverage:** the contiguous United States (lower 48) only.
@@ -22,7 +23,7 @@ Tray Radar is a WinUI 3 app that lives in the Windows notification area. It has 
 - **Light dismiss:** the flyout hides when it loses focus, and clicking the tray icon again toggles it.
 - **Resizing:** drag an edge or corner of the flyout to resize it. It can get shorter than its starting size, but not narrower. It reopens next to the tray icon at that size, scaled for the display it opens on and shrunk if it wouldn't fit.
 - **Tray menu:** right-click the icon for Open radar, Settings, and Exit.
-- **Settings:** location, basemap style, radar opacity, showing a pin at your location, showing warnings on the map, resetting the default view, and Start with Windows. Settings open as a page inside the flyout (Escape or the back button returns to the map), and About shows the app version.
+- **Settings:** location, basemap style, radar opacity, showing a pin at your location, showing warnings on the map, showing the forecast, resetting the default view, and Start with Windows. Settings open as a page inside the flyout (Escape or the back button returns to the map), and About shows the app version.
 - **Theme-aware tray icon:** a dark glyph on a light taskbar and a white glyph on a dark one. The icon follows the Windows (taskbar) theme, not the app theme, and switches live.
 - **Single instance:** launching the app again opens the running instance's flyout instead of adding a second tray icon.
 - **Offline handling:** when radar data can't be fetched, the flyout says so and retries every 30 seconds. When the connection returns, the frame layers are rebuilt so tiles that failed while offline load again. Warnings and alerts are fetched separately, so a problem with one doesn't affect the radar. The flyout says when they can't be checked, so a missing banner never hides a failed check.
@@ -32,7 +33,7 @@ Tray Radar is a WinUI 3 app that lives in the Windows notification area. It has 
 Tray Radar makes network requests only while the flyout is open:
 
 - **NOAA** (`opengeo.ncep.noaa.gov`) gets requests for the radar and warning tiles of the area you're viewing.
-- **The National Weather Service** (`api.weather.gov`) gets your saved location, rounded to 2 decimal places (about 1 km), to look up alerts.
+- **The National Weather Service** (`api.weather.gov`) gets your saved location, rounded to 2 decimal places (about 1 km), to look up alerts and the hourly forecast. With the forecast turned off, it's sent only for alerts.
 - **Azure Maps** gets requests for the basemap tiles of the area you're viewing.
 
 Your location and settings are stored only on your PC, and ZIP codes are looked up offline.
@@ -101,6 +102,7 @@ The tests are a plain .NET project that links in the source files that use no Wi
 | `Views/SettingsPage` | Settings page shown inside the flyout: location, map, startup, and About (with the app version) |
 | `Views/AlertsPage`, `Controls/AlertCard` | Page inside the flyout with the full text of every alert |
 | `Controls/AlertBanner` | The banner for alerts at your location |
+| `Controls/ForecastStrip`, `Controls/ForecastCell` | The next few hours at your location, under the map |
 | `Controls/ColorKey` | The key to the radar's colors, for each view |
 | `Controls/LocationPicker` | Shared "device location or ZIP code" control used by onboarding and settings |
 | `Controls/RadarAnimator.cs` | One tile layer per radar scan, loop playback, frame prefetch, periodic refresh |
@@ -109,6 +111,8 @@ The tests are a plain .NET project that links in the source files that use no Wi
 | `Services/WmsTiles.cs` | Reads scan times from the WMS capabilities and builds tile URLs for any layer |
 | `Services/AlertService.cs`, `Services/WeatherAlert.cs` | Fetches, filters and ranks the alerts at a point, and words their times |
 | `Services/AlertMonitor.cs` | Keeps the alerts for your location current while the flyout is visible |
+| `Services/ForecastService.cs`, `Services/ForecastCache.cs` | Reads the hourly forecast, and keeps the last one so it isn't downloaded again too soon |
+| `Services/ForecastMonitor.cs` | Keeps the forecast strip current while the flyout is visible |
 | `Services/ForegroundPoller.cs`, `Services/PollSchedule.cs` | Repeats a request while the flyout is visible, backing off when it fails |
 | `Services/ConnectionStatus.cs` | Words the notice for data that couldn't be fetched or is out of date |
 | `Services/ScanAge.cs` | Words a scan's age, and decides when radar data counts as delayed |
@@ -143,6 +147,8 @@ Every change to the map's layers makes the app wait for the map's render thread.
 
 Both retry after 30 seconds, then wait longer after each failure, up to 10 minutes.
 
+**Forecast.** `api.weather.gov` takes two requests: one for a point, which gives the address of its hourly forecast, and one for that address. The address is saved and looked up again only if the location changes or the address stops working. `ForecastMonitor` checks every minute to drop hours that have passed, and `ForecastCache` downloads only when its copy is 30 minutes old.
+
 **Flyout placement.** WinUIEx's `TrayIcon` doesn't expose its message window, so `WindowPlacementService` reads it by reflection and calls `Shell_NotifyIconGetRect` to find the icon. If that fails, for example because the icon is in the overflow area or WinUIEx internals changed, it falls back to the cursor position and the taskbar edge.
 
 **Settings.** All settings are stored in `ApplicationData.LocalSettings`. Every read falls back to a default, so a missing or corrupt value never crashes the app.
@@ -165,6 +171,7 @@ The script's lower-48 bounding box must match `LocationService.IsInConus`.
 - **"Radar data is delayed":** NOAA's server answers but has no recent scans, so there's nothing to fix on your PC, unless its clock is wrong. The notice goes away when new scans arrive.
 - **"Can't check for weather alerts":** check that `api.weather.gov` is reachable. The radar keeps working without it.
 - **"Weather alerts aren't available here":** your saved location is outside the United States, for example just across the Canadian border.
+- **The forecast is missing:** check that it's turned on in Settings and that `api.weather.gov` is reachable. There's none for a location outside the United States.
 - **"Use my device location" fails:** turn on location access in Settings > Privacy & security > Location, or enter a ZIP code.
 - **The "Start with Windows" switch is disabled:** the app is running without package identity. Launch it with `dotnet run`.
 - **The app crashes:** unhandled exceptions are appended to `%TEMP%\TrayRadar-crash.log`.
@@ -173,7 +180,7 @@ The script's lower-48 bounding box must match `LocationService.IsInConus`.
 
 ## Credits and licensing
 
-- Radar data, warnings and weather alerts: NOAA / National Weather Service.
+- Radar data, warnings, weather alerts and forecast: NOAA / National Weather Service.
 - Basemap: Azure Maps.
 - ZIP code locations: US Census Bureau ZCTA Gazetteer.
 - Map control: [WinUIEx.Maps](https://github.com/dotMorten/WinUIEx.Maps) by Morten Nielsen. Tray icon and window helpers: [WinUIEx](https://github.com/dotMorten/WinUIEx).

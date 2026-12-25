@@ -64,6 +64,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
     private readonly RadarAnimator _radar;
     private readonly WarningOverlay _warnings;
     private readonly AlertMonitor _alerts;
+    private readonly ForecastMonitor _forecast;
     private readonly MapElementsLayer _pinLayer = new();
     private MapIcon? _homePin;
     private SettingsPage? _settingsPage;
@@ -139,11 +140,15 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         _warnings.StateChanged += (_, _) => UpdateStatus();
         _alerts = new AlertMonitor(DispatcherQueue);
         _alerts.Changed += (_, _) => OnAlertsChanged();
+        _forecast = new ForecastMonitor(DispatcherQueue);
+        _forecast.Changed += (_, _) => Forecast.Show(_forecast.Hours);
 
         Root.ActualThemeChanged += (_, _) => ApplyMapStyle();
+        Map.Loaded += (_, _) => ShareBottomRowWithCredits();
         SettingsService.MapSettingChanged += OnMapSettingChanged;
         ShowRadarView(SettingsService.RadarView);
         ShowColorKey(SettingsService.ShowColorKey);
+        ForecastButton.IsChecked = SettingsService.ShowForecast;
         ApplyMapStyle();
         UpdateHomePin();
     }
@@ -175,7 +180,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         if (_settingsPage is null)
         {
             _settingsPage = new SettingsPage(ShowMainPage);
-            Root.Children.Add(_settingsPage);
+            AddCoveringPage(_settingsPage);
         }
 
         CoverMap(_settingsPage);
@@ -287,6 +292,13 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         Close();
     }
 
+    /// <summary>Adds a page that covers the whole flyout, the forecast included.</summary>
+    private void AddCoveringPage(Page page)
+    {
+        Grid.SetRowSpan(page, Root.RowDefinitions.Count);
+        Root.Children.Add(page);
+    }
+
     /// <summary>Shows a page over the map; nothing refreshes behind it.</summary>
     private void CoverMap(Page page)
     {
@@ -307,6 +319,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         _scanAgeTimer.Start();
         _alerts.Start();
         _warnings.Start();
+        _forecast.Start();
         return _radar.ActivateAsync();
     }
 
@@ -315,6 +328,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         _scanAgeTimer.Stop();
         _alerts.Stop();
         _warnings.Stop();
+        _forecast.Stop();
         _radar.Deactivate();
     }
 
@@ -466,9 +480,14 @@ public sealed partial class RadarFlyoutWindow : WindowEx
             case MapSetting.WarningAreas:
                 _warnings.IsEnabled = SettingsService.ShowWarningAreas;
                 break;
+            case MapSetting.Forecast:
+                ForecastButton.IsChecked = SettingsService.ShowForecast;
+                _forecast.OnSettingChanged();
+                break;
             case MapSetting.View:
                 UpdateHomePin();
                 _alerts.OnLocationChanged();
+                _forecast.OnLocationChanged();
                 if (_isPopupVisible)
                 {
                     _ = GoToDefaultViewAsync(MapAnimationKind.Default);
@@ -498,6 +517,56 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         ShowColorKey(show);
     }
 
+    private void ForecastButton_Click(object sender, RoutedEventArgs e) =>
+        SettingsService.ShowForecast = ForecastButton.IsChecked == true;
+
+    /// <summary>
+    /// Puts the map's credits on the same row as the corner buttons, wrapping in the width beside
+    /// them, and keeps the color key above both. The map control has no setting for this, so it
+    /// moves the credits box in the control's template.
+    /// </summary>
+    private void ShareBottomRowWithCredits()
+    {
+        if (FindDescendant(Map, "PART_AttributionContainer") is not { } credits)
+        {
+            System.Diagnostics.Debug.WriteLine("TrayRadar: the map's credits weren't found; the corner buttons may cover them.");
+            return;
+        }
+
+        void Arrange()
+        {
+            double left = CornerButtons.Margin.Left + CornerButtons.ActualWidth + 4;
+            credits.Margin = new Thickness(left, 4, 4, 4);
+
+            // Two lines of credits are taller than the buttons.
+            double row = Math.Max(credits.ActualHeight, CornerButtons.ActualHeight);
+            RadarKey.Margin = new Thickness(8, 8, 8, row + 8);
+        }
+
+        credits.SizeChanged += (_, _) => Arrange();
+        CornerButtons.SizeChanged += (_, _) => Arrange();
+        Arrange();
+    }
+
+    private static FrameworkElement? FindDescendant(DependencyObject parent, string name)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(parent, i);
+            if (child is FrameworkElement element && element.Name == name)
+            {
+                return element;
+            }
+
+            if (FindDescendant(child, name) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
     private void ApplyMapStyle()
     {
         if (Secrets.AzureMapsKey is null)
@@ -520,9 +589,6 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         // Match the cover to the basemap's overall tone so the reveal doesn't flash either way.
         bool darkMap = style is MapStyle.Night or MapStyle.GrayscaleDark or MapStyle.SatelliteWithRoads;
         MapCover.RequestedTheme = darkMap ? ElementTheme.Dark : ElementTheme.Light;
-
-        // The satellite imagery's credits are long enough to wrap onto a second line.
-        RadarKey.Margin = new Thickness(8, 8, 8, style == MapStyle.SatelliteWithRoads ? 44 : 30);
         if (Map.MapStyle == style)
         {
             // Such as a Windows theme change with a basemap that doesn't follow it.
@@ -612,6 +678,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
             {
                 UpdateHomePin();
                 _alerts.OnLocationChanged();
+                _forecast.OnLocationChanged();
             }
         }
     }
@@ -654,7 +721,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         if (_alertsPage is null)
         {
             _alertsPage = new AlertsPage(ShowMainPage);
-            Root.Children.Add(_alertsPage);
+            AddCoveringPage(_alertsPage);
         }
 
         CoverMap(_alertsPage);
@@ -760,14 +827,14 @@ public sealed partial class RadarFlyoutWindow : WindowEx
     }
 
     /// <summary>
-    /// Copies what the user sees (map + radar, without the toolbar or color key button) to the clipboard as a PNG.
+    /// Copies what the user sees (map + radar, without the toolbar, corner buttons or forecast) to the clipboard as a PNG.
     /// The map is GPU-rendered and invisible to RenderTargetBitmap, so the window is read from the screen.
     /// </summary>
     private async Task CopyMapImageToClipboardAsync()
     {
         // Hide the controls and let the compositor present a frame without them.
         Overlay.Opacity = 0;
-        KeyButtonHost.Opacity = 0;
+        CornerButtons.Opacity = 0;
         try
         {
             await Task.Delay(120);
@@ -775,6 +842,12 @@ public sealed partial class RadarFlyoutWindow : WindowEx
             System.Drawing.Point origin = default;
             PInvoke.ClientToScreen(_hwnd, ref origin);
             Windows.Graphics.SizeInt32 size = AppWindow.ClientSize;
+
+            // The forecast is below the map and isn't part of the picture.
+            if (Forecast.Visibility == Visibility.Visible)
+            {
+                size.Height -= (int)Math.Round(Forecast.ActualHeight * Root.XamlRoot.RasterizationScale);
+            }
 
             using System.Drawing.Bitmap bitmap = new(size.Width, size.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
             using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(bitmap))
@@ -802,7 +875,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         finally
         {
             Overlay.Opacity = 1;
-            KeyButtonHost.Opacity = 1;
+            CornerButtons.Opacity = 1;
         }
     }
 

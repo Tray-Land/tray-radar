@@ -26,6 +26,7 @@ public enum MapSetting
     Opacity,
     Pin,
     WarningAreas,
+    Forecast,
 
     /// <summary>The home location or the default view.</summary>
     View,
@@ -124,6 +125,26 @@ internal static class SettingsService
     {
         get => Get(nameof(ShowWarningAreas), true);
         set { Set(nameof(ShowWarningAreas), value); RaiseMapSettingChanged(MapSetting.WarningAreas); }
+    }
+
+    /// <summary>Whether the flyout shows the next few hours at the home location.</summary>
+    public static bool ShowForecast
+    {
+        get => Get(nameof(ShowForecast), true);
+        set { Set(nameof(ShowForecast), value); RaiseMapSettingChanged(MapSetting.Forecast); }
+    }
+
+    /// <summary>Where the home location's hourly forecast was last found.</summary>
+    public static ForecastAddress? ForecastAddress
+    {
+        get => Get<string?>("ForecastPointUrl", null) is { } point && Get<string?>("ForecastHourlyUrl", null) is { } hourly
+            ? new ForecastAddress(point, hourly)
+            : null;
+        set
+        {
+            Set("ForecastPointUrl", value?.PointUrl);
+            Set("ForecastHourlyUrl", value?.HourlyUrl);
+        }
     }
 
     /// <summary>Saves a new home location and resets the default view to center on it.</summary>

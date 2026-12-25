@@ -78,6 +78,10 @@
                     Style="{StaticResource CaptionTextBlockStyle}"
                     Text="Outlines tornado (red), severe thunderstorm (yellow), flash flood (green), snow squall (purple) and special marine (orange) warnings."
                     TextWrapping="Wrap" />
+                <ToggleSwitch
+                    x:Name="ForecastToggle"
+                    Header="Show the forecast for my location"
+                    Toggled="ForecastToggle_Toggled" />
                 <StackPanel Orientation="Horizontal" Spacing="12">
                     <Button Click="ResetViewButton_Click" Content="Reset default view" />
                     <TextBlock
@@ -120,7 +124,7 @@
                     <LineBreak />
                     <Run Text="Radar data: NOAA / National Weather Service (the same mosaic as radar.weather.gov)." />
                     <LineBreak />
-                    <Run Text="Warnings and alerts: National Weather Service. To check for alerts, your location is sent to it, rounded to about 1 km." />
+                    <Run Text="Warnings, alerts and forecast: National Weather Service. To get alerts and the forecast, your location is sent to it, rounded to about 1 km." />
                     <LineBreak />
                     <Run Text="Basemap: Azure Maps. ZIP code locations: US Census Bureau ZCTA Gazetteer." />
                     <LineBreak />
