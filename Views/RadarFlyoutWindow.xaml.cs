@@ -38,6 +38,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
     private static readonly TimeSpan RecentDismissWindow = TimeSpan.FromMilliseconds(300);
     private static readonly TimeSpan DeviceLocationRefresh = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan CloseDelay = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan ScanAgeInterval = TimeSpan.FromSeconds(15);
 
     // The first open keeps the map covered until its first tiles are drawn (see WaitForFirstMapFrameAsync).
     private static readonly TimeSpan MapRevealTimeout = TimeSpan.FromSeconds(5);
@@ -51,6 +52,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
     private readonly DispatcherQueueTimer _closeTimer;
     private readonly DispatcherQueueTimer _savedTickTimer;
     private readonly DispatcherQueueTimer _copiedTickTimer;
+    private readonly DispatcherQueueTimer _scanAgeTimer;
     private readonly RadarAnimator _radar;
     private readonly WarningOverlay _warnings;
     private readonly AlertMonitor _alerts;
@@ -100,6 +102,11 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         _copiedTickTimer.IsRepeating = false;
         _copiedTickTimer.Tick += (_, _) => SetCopyConfirmed(false);
 
+        // The frame changes only when a new scan arrives, but its age goes up on its own.
+        _scanAgeTimer = DispatcherQueue.CreateTimer();
+        _scanAgeTimer.Interval = ScanAgeInterval;
+        _scanAgeTimer.Tick += (_, _) => UpdateScanTime();
+
         string? key = Secrets.AzureMapsKey;
         if (key is null)
         {
@@ -111,7 +118,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         }
 
         _radar = new RadarAnimator(Map);
-        _radar.FrameChanged += (_, time) => UpdateFrameText(time);
+        _radar.FrameChanged += (_, _) => OnFrameChanged();
         _radar.StateChanged += (_, _) => UpdateStatus();
         ConnectivityService.NetworkStatusChanged += OnNetworkStatusChanged;
         Map.Layers.Add(_pinLayer);
@@ -280,6 +287,9 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
     private Task StartUpdatesAsync()
     {
+        // The age went stale while the timer was stopped.
+        UpdateScanTime();
+        _scanAgeTimer.Start();
         _alerts.Start();
         _warnings.Start();
         return _radar.ActivateAsync();
@@ -287,6 +297,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
     private void StopUpdates()
     {
+        _scanAgeTimer.Stop();
         _alerts.Stop();
         _warnings.Stop();
         _radar.Deactivate();
@@ -572,7 +583,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
     {
         LoadingRing.IsActive = _radar.IsLoading;
         (string Title, string Message)? notice = ConnectionStatus.Describe(
-            _radar.LastRefreshFailed, _warnings.LastRefreshFailed, _alerts.Problem, ConnectivityService.IsInternetAvailable);
+            _radar.LastRefreshFailed, _radar.IsDelayed, _warnings.LastRefreshFailed, _alerts.Problem, ConnectivityService.IsInternetAvailable);
         if (notice is { } text)
         {
             ConnectionBar.Title = text.Title;
@@ -600,22 +611,34 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         _alertsPage.OnShown(_alerts.Alerts);
     }
 
-    private void UpdateFrameText(DateTime? timeUtc)
+    private void OnFrameChanged()
     {
         PlayIcon.Glyph = _radar.IsPlaying ? "" : "";
         ToolTipService.SetToolTip(PlayButton, _radar.IsPlaying ? "Pause loop" : "Play loop");
         AutomationProperties.SetName(PlayButton, _radar.IsPlaying ? "Pause radar loop" : "Play radar loop");
         UpdateFrameSlider();
+        UpdateScanTime();
+    }
 
-        if (timeUtc is not DateTime t)
+    /// <summary>Shows when the displayed frame was scanned, and how long ago that is by now.</summary>
+    private void UpdateScanTime()
+    {
+        if (_radar.CurrentTime is not DateTime scanUtc)
         {
-            FrameTimeText.Text = "Latest radar";
+            // No frames yet, or one whose scan time couldn't be read.
+            FrameTimeRun.Text = _radar.FrameCount == 0 ? "Loading…" : "Latest radar";
+            FrameDetailRun.Text = string.Empty;
+            AutomationProperties.SetName(FrameTimeText, FrameTimeRun.Text);
             LiveDot.Opacity = 1;
             return;
         }
 
-        TimeSpan age = DateTime.UtcNow - t;
-        FrameTimeText.Text = _radar.IsBuffering ? $"{t.ToLocalTime():t} · loading…" : $"{t.ToLocalTime():t}";
+        TimeSpan age = DateTime.UtcNow - scanUtc;
+        string time = $"{scanUtc.ToLocalTime():t}";
+        string detail = _radar.IsBuffering ? "loading…" : ScanAge.Describe(age);
+        FrameTimeRun.Text = time;
+        FrameDetailRun.Text = $"· {detail}";
+        AutomationProperties.SetName(FrameTimeText, $"Radar scan from {time}, {detail}");
 
         // Dim the dot for older frames so the loop position is visible at a glance.
         LiveDot.Opacity = age < TimeSpan.FromMinutes(10) ? 1 : 0.35;

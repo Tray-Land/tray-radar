@@ -9,6 +9,7 @@ Tray Radar is a WinUI 3 app that lives in the Windows notification area. It has 
 ## Features
 
 - **Radar:** NOAA/NWS base reflectivity mosaic (`conus_bref_qcd` WMS from opengeo.ncep.noaa.gov), which is the same data as radar.weather.gov. The frame list refreshes every 2 minutes while the flyout is open.
+- **Scan age:** the toolbar shows when the scan on screen was taken and how long ago that was, and the age keeps counting while the flyout is open. A new scan is normally 1 to 4 minutes old when it arrives. If the newest one is more than 15 minutes old, the flyout says that radar data is delayed.
 - **Loop:** the toolbar's play button loops through up to 10 scans about 6 minutes apart, ending with the newest, so roughly the last hour. A slider lets you scrub to a single frame, and it stays on that scan while new ones arrive.
 - **Rain or snow view:** the toolbar's snowflake button switches the radar from how strong the precipitation is to what kind it is (NOAA's `conus_pcpn_typ` layer): snow, cold rain, rain, hail, heavy showers or tropical rain. The loop and slider work in both views, and the app remembers your choice. The type is NOAA's estimate, and it has no category for sleet or freezing rain, so those show as something else. "Tropical" describes very moist air, so it can appear far from the tropics.
 - **Color key:** explains the colors of the current view, and is included in copied images. For strength it uses the FAA's words for weather radar: light (below 30 dBZ), moderate (to 40), heavy (to 50) and extreme.
@@ -108,7 +109,8 @@ The tests are a plain .NET project that links in the source files that use no Wi
 | `Services/AlertService.cs`, `Services/WeatherAlert.cs` | Fetches, filters and ranks the alerts at a point, and words their times |
 | `Services/AlertMonitor.cs` | Keeps the alerts for your location current while the flyout is visible |
 | `Services/ForegroundPoller.cs`, `Services/PollSchedule.cs` | Repeats a request while the flyout is visible, backing off when it fails |
-| `Services/ConnectionStatus.cs` | Words the notice for data that couldn't be fetched |
+| `Services/ConnectionStatus.cs` | Words the notice for data that couldn't be fetched or is out of date |
+| `Services/ScanAge.cs` | Words a scan's age, and decides when radar data counts as delayed |
 | `Services/NoaaHttp.cs` | The HTTP client shared by all NOAA requests |
 | `Services/FramePicker.cs` | Picks which scans become loop frames, and which frame to show after a refresh |
 | `Services/LocationService.cs` | Device geolocation and the lower-48 bounding box |
@@ -159,6 +161,7 @@ The script's lower-48 bounding box must match `LocationService.IsInConus`.
 
 - **The map is blank but radar shows:** `OAuth.resw` is missing, or `AzureMapsKey` is empty. The key is compiled into the app's resources, so rebuild after adding it.
 - **No radar or an offline message:** check that `opengeo.ncep.noaa.gov` is reachable. The app retries every 30 seconds.
+- **"Radar data is delayed":** NOAA's server answers but has no recent scans, so there's nothing to fix on your PC, unless its clock is wrong. The notice goes away when new scans arrive.
 - **"Can't check for weather alerts":** check that `api.weather.gov` is reachable. The radar keeps working without it.
 - **"Weather alerts aren't available here":** your saved location is outside the United States, for example just across the Canadian border.
 - **"Use my device location" fails:** turn on location access in Settings > Privacy & security > Location, or enter a ZIP code.

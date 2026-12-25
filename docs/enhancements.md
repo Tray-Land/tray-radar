@@ -30,7 +30,7 @@ Statuses: **To do**, **In progress**, **Done**, **Needs decision** (waiting on t
 | [FEAT-4](#feat-4-alaska-hawaii-puerto-rico-and-guam) | Alaska, Hawaii, Puerto Rico and Guam | Medium | To do | |
 | [FEAT-5](#feat-5-tray-icon-that-shows-rain-at-your-location) | Tray icon that shows rain at your location | Medium | Needs decision | |
 | [POL-1](#pol-1-color-key) | Color key | Small | Done | "Add a rain or snow view and a color key" |
-| [POL-2](#pol-2-scan-age-and-delayed-data-notice) | Scan age and delayed-data notice | Small | To do | |
+| [POL-2](#pol-2-scan-age-and-delayed-data-notice) | Scan age and delayed-data notice | Small | Done | "Show the scan's age and when radar data is delayed" |
 | [POL-3](#pol-3-keyboard-shortcuts) | Keyboard shortcuts | Small | To do | |
 | [POL-4](#pol-4-readme-catch-up) | README catch-up | Small | To do | |
 | [POL-5](#pol-5-small-cleanups) | Small cleanups | Small | Done | "Keep radar frames and map position across changes" |
@@ -359,15 +359,19 @@ Use words such as "light" and "heavy" rather than only dBZ numbers. Place it so 
 
 ### POL-2: Scan age and delayed-data notice
 
-The toolbar shows only a clock time. If NOAA stops publishing but its server still answers, the only hint is that the green dot dims after 10 minutes (`UpdateFrameText`, `Views/RadarFlyoutWindow.xaml.cs:507`).
+The toolbar shows only a clock time. If NOAA stops publishing but its server still answers, the only hint is that the green dot dims after 10 minutes (`UpdateScanTime` in `Views/RadarFlyoutWindow.xaml.cs`).
 
 - Show the age next to the time, such as "10:52 PM · 3 min ago". Space is tight, so the word "Radar" may have to go.
 - The text updates only when the frame changes, so it needs a slow timer that stops when the flyout hides.
 - When the newest scan is more than about 15 minutes old, show a "Radar data is delayed" notice.
 
-- [ ] The age stays correct while the flyout is left open.
-- [ ] The notice shows for old data and clears on recovery.
-- [ ] The age text is tested.
+**Outcome.** The time is bold and the age is smaller and gray, because the two at full size don't fit beside six buttons. "12:08 AM · 58 min ago" now just fits. Longer time formats and large text cut the age short, not the time. A 15-second timer in the flyout keeps the age current.
+
+"Delayed" compares the newest scan with the time it was *fetched*, not with the present (`ScanAge.IsDelayed`). Otherwise, waking the PC or coming back from a long stay in Settings would blame NOAA for scans the app just hadn't asked for yet. A failed alert or warning check takes the notice's place, because the toolbar already shows the radar's age.
+
+- [x] The age stays correct while the flyout is left open.
+- [x] The notice shows for old data and clears on recovery.
+- [x] The age text is tested.
 
 ### POL-3: Keyboard shortcuts
 
@@ -418,3 +422,4 @@ Checked on 2026-12-24 with neutral test locations. None of these need a key.
 | 2026-12-24 | Did FEAT-1. Checked in the running app with live alerts in Maine, in both themes, and in the trimmed Release package. Also checked with simulated failures and a local tile server: outlines swap with no gap, known warnings and alerts stay up during an outage, and nothing is requested after hiding. Not checked: a real loss of network, and Narrator reading the banner aloud. For later items: `ForegroundPoller` runs any "only while visible" request with backoff (FEAT-3). `WmsTiles` reads times and builds addresses for any NOAA layer (FEAT-2, FEAT-4). `NoaaHttp` is the shared HTTP client. FEAT-3 will also get errors for places outside the US. POL-3 now includes an Escape bug. A plain `dotnet publish` folder crashes at startup because `Assets` is missing. To check a Release build, unpack the `.msix` instead. |
 | 2026-12-24 | Did FEAT-2 and POL-1, on top of the uncommitted FEAT-1. Checked in the running app: both views in light and dark, the key over every basemap, switching while paused and while playing, 20 quick switches, the choice kept after a restart, nothing running after hiding, and a simulated outage. The trimmed Release build ran too, but was built just before the last two small fixes (retry timer, key margin). Not checked: high contrast, large text sizes, Narrator reading aloud, and colors above 64 dBZ. For later items: POL-2 has room for the age now that the toolbar shows only the time. FEAT-4 can add a region to `RadarService.Layer` and `Endpoint`. To test without the flyout closing, turn off `HideIfFocusLeftWindow` in the test copy. |
 | 2026-12-25 | Fixed the freeze and the held frame when switching between the radar and rain or snow views (see the follow-up under FEAT-2). Checked in a test copy, old code against new. A press froze the app for 1.6 to 1.8 seconds before and about 0.4 after, and the old view stayed up for about 0.25 seconds instead of up to 1.8. Also checked with random switching, hiding, zooming and outages, with button presses arriving during a switch, against NOAA's real tiles, and in the trimmed Release package. The two views were never on screen together, before or after the fix. The first switch to a view still waits for its tiles to download. For later items: change map layers in one go through `RadarAnimator.ChangeLayers`, never in a loop. |
+| 2026-12-25 | Did POL-2, on top of the uncommitted FEAT-1, FEAT-2 and POL-1. Checked in a test copy with recent scans hidden, to act as if NOAA had stopped publishing: the notice shows, gives way to an outage, stays through playing and switching views, and clears on recovery. Also checked: light and dark, wide time formats, the age moving on with no refresh, and no timer ticks while hidden or behind Settings. The trimmed Release package ran too. Not checked: high contrast, large text sizes, Narrator reading aloud, and waking from sleep. For later items: the toolbar text has no room left. Give each named element in XAML its own line, or the build fails with WMC0610. A second `winapp run` closes the running copy, so to open a test copy's flyout, start `shell:AppsFolder\<package family name>!App` instead. |

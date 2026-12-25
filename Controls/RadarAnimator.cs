@@ -77,10 +77,13 @@ internal sealed class RadarAnimator
         _refreshTimer.Tick += async (_, _) => await RefreshAsync();
     }
 
-    /// <summary>Raised with the scan time (UTC; null if unknown) of the frame being displayed.</summary>
-    public event EventHandler<DateTime?>? FrameChanged;
+    /// <summary>Raised when the frame being displayed, or whether the loop is playing, may have changed.</summary>
+    public event EventHandler? FrameChanged;
 
-    /// <summary>Raised when <see cref="IsLoading"/> or <see cref="LastRefreshFailed"/> may have changed.</summary>
+    /// <summary>
+    /// Raised when <see cref="IsLoading"/>, <see cref="LastRefreshFailed"/> or <see cref="IsDelayed"/>
+    /// may have changed.
+    /// </summary>
     public event EventHandler? StateChanged;
 
     public bool IsPlaying { get; private set; }
@@ -89,6 +92,9 @@ internal sealed class RadarAnimator
 
     /// <summary>Index of the displayed frame (oldest first), or -1 when there are no frames.</summary>
     public int CurrentIndex => _current;
+
+    /// <summary>Scan time (UTC) of the displayed frame, or null if there is none or its time is unknown.</summary>
+    public DateTime? CurrentTime => _current >= 0 && _current < _frames.Count ? _frames[_current].Time : null;
 
     /// <summary>True while playback is waiting for the next frame's tiles to load.</summary>
     public bool IsBuffering
@@ -109,6 +115,9 @@ internal sealed class RadarAnimator
 
     /// <summary>True when the most recent attempt to fetch the frame list failed (e.g. offline).</summary>
     public bool LastRefreshFailed { get; private set; }
+
+    /// <summary>True when the service last answered with nothing but old scans.</summary>
+    public bool IsDelayed { get; private set; }
 
     public double Opacity
     {
@@ -276,6 +285,7 @@ internal sealed class RadarAnimator
             if (!failed)
             {
                 _lastRefreshUtc = DateTime.UtcNow;
+                IsDelayed = times.Count > 0 && ScanAge.IsDelayed(times[^1], _lastRefreshUtc);
             }
 
             // Back online: rebuild every frame layer so tiles that failed while offline are requested
@@ -555,7 +565,7 @@ internal sealed class RadarAnimator
             }
         }
 
-        FrameChanged?.Invoke(this, _current >= 0 && _current < _frames.Count ? _frames[_current].Time : null);
+        FrameChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>One radar scan (null time if unknown) and the map layer that draws it.</summary>

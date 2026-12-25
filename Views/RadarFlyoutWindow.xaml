@@ -73,7 +73,11 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                    <Grid VerticalAlignment="Center" ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
                         <Grid Width="8" Height="8">
                             <Ellipse x:Name="LiveDot" Fill="{ThemeResource SystemFillColorSuccessBrush}" />
                             <!--  Negative margin lets the ring circle the dot without shifting the text  -->
@@ -88,12 +92,22 @@
                                 IsActive="False"
                                 IsIndeterminate="True" />
                         </Grid>
+                        <!--  With large text the age is cut short first, not the time  -->
                         <TextBlock
                             x:Name="FrameTimeText"
+                            Grid.Column="1"
                             VerticalAlignment="Center"
                             Style="{StaticResource BodyStrongTextBlockStyle}"
-                            Text="Radar" />
-                    </StackPanel>
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="NoWrap">
+                            <Run x:Name="FrameTimeRun" Text="Loading…" />
+                            <Run
+                                x:Name="FrameDetailRun"
+                                FontSize="12"
+                                FontWeight="Normal"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </TextBlock>
+                    </Grid>
 
                     <Button
                         x:Name="PlayButton"
