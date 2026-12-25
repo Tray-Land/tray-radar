@@ -33,8 +33,16 @@ namespace TrayRadar.Views;
 /// </summary>
 public sealed partial class RadarFlyoutWindow : WindowEx
 {
-    private const int PopupWidth = 420;
-    private const int PopupHeight = 520;
+    private const int DefaultWidth = 420;
+    private const int DefaultHeight = 520;
+
+    // Any narrower and the toolbar cuts off the scan's age; any shorter and there is little map left.
+    private const int MinFlyoutWidth = DefaultWidth;
+    private const int MinFlyoutHeight = 400;
+
+    private const uint WM_ENTERSIZEMOVE = 0x0231;
+    private const uint WM_EXITSIZEMOVE = 0x0232;
+
     private static readonly TimeSpan RecentDismissWindow = TimeSpan.FromMilliseconds(300);
     private static readonly TimeSpan DeviceLocationRefresh = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan CloseDelay = TimeSpan.FromMinutes(1);
@@ -71,6 +79,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
     private bool _scrubberOpen;
     private bool _mapRevealStarted;
     private DateTime _lastDismissedAtUtc;
+    private Windows.Graphics.SizeInt32 _sizeBeforeResize;
 
     public RadarFlyoutWindow()
     {
@@ -81,6 +90,9 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
         Activated += OnWindowActivated;
         AppWindow.Closing += OnAppWindowClosing;
+        MinWidth = MinFlyoutWidth;
+        MinHeight = MinFlyoutHeight;
+        WindowManager.Get(this).WindowMessageReceived += OnWindowMessage;
 
         _hideTimer = DispatcherQueue.CreateTimer();
         _hideTimer.Interval = TimeSpan.FromMilliseconds(150);
@@ -188,7 +200,8 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
     public async void ShowPopup()
     {
-        WindowPlacementService.PositionNearTray(this, PopupWidth, PopupHeight);
+        (double width, double height) = SettingsService.FlyoutSize ?? (DefaultWidth, DefaultHeight);
+        WindowPlacementService.PositionNearTray(this, (int)Math.Round(width), (int)Math.Round(height));
         _hideTimer.Stop();
         _closeTimer.Stop();
         _isShowing = true;
@@ -268,6 +281,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         ConnectivityService.NetworkStatusChanged -= OnNetworkStatusChanged;
         Activated -= OnWindowActivated;
         AppWindow.Closing -= OnAppWindowClosing;
+        WindowManager.Get(this).WindowMessageReceived -= OnWindowMessage;
 
         _allowClose = true;
         Close();
@@ -309,7 +323,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         OverlappedPresenter presenter = OverlappedPresenter.Create();
         presenter.IsMaximizable = false;
         presenter.IsMinimizable = false;
-        presenter.IsResizable = false;
+        presenter.IsResizable = true;
         presenter.IsAlwaysOnTop = true;
         presenter.SetBorderAndTitleBar(true, false);
         AppWindow.SetPresenter(presenter);
@@ -319,6 +333,25 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         {
             DWM_WINDOW_CORNER_PREFERENCE corner = DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_ROUND;
             _ = PInvoke.DwmSetWindowAttribute(_hwnd, DWMWINDOWATTRIBUTE.DWMWA_WINDOW_CORNER_PREFERENCE, &corner, sizeof(DWM_WINDOW_CORNER_PREFERENCE));
+        }
+    }
+
+    // Only a resize by the user is saved. Sizes the app sets, such as to fit a small display or
+    // for a new DPI, don't go through the sizing loop these messages bracket.
+    private void OnWindowMessage(object? sender, WinUIEx.Messaging.WindowMessageEventArgs args)
+    {
+        if (args.Message.MessageId == WM_ENTERSIZEMOVE)
+        {
+            _sizeBeforeResize = AppWindow.Size;
+        }
+        else if (args.Message.MessageId == WM_EXITSIZEMOVE)
+        {
+            Windows.Graphics.SizeInt32 size = AppWindow.Size;
+            if (size.Width != _sizeBeforeResize.Width || size.Height != _sizeBeforeResize.Height)
+            {
+                double scale = PInvoke.GetDpiForWindow(_hwnd) / 96.0;
+                SettingsService.FlyoutSize = (size.Width / scale, size.Height / scale);
+            }
         }
     }
 

@@ -20,6 +20,7 @@ Tray Radar is a WinUI 3 app that lives in the Windows notification area. It has 
 - **Coverage:** the contiguous United States (lower 48) only.
 - **Default view:** the pin button saves the current view as the one the flyout opens to. The home button returns to that view. Every open starts at the default view.
 - **Light dismiss:** the flyout hides when it loses focus, and clicking the tray icon again toggles it.
+- **Resizing:** drag an edge or corner of the flyout to resize it. It can get shorter than its starting size, but not narrower. It reopens next to the tray icon at that size, scaled for the display it opens on and shrunk if it wouldn't fit.
 - **Tray menu:** right-click the icon for Open radar, Settings, and Exit.
 - **Settings:** location, basemap style, radar opacity, showing a pin at your location, showing warnings on the map, resetting the default view, and Start with Windows. Settings open as a page inside the flyout (Escape or the back button returns to the map), and About shows the app version.
 - **Theme-aware tray icon:** a dark glyph on a light taskbar and a white glyph on a dark one. The icon follows the Windows (taskbar) theme, not the app theme, and switches live.

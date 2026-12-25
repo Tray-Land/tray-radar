@@ -80,6 +80,13 @@ internal static class SettingsService
         set => Set(nameof(DefaultZoom), value);
     }
 
+    /// <summary>The flyout's size (logical pixels) after the user resized it, or null for the default.</summary>
+    public static (double Width, double Height)? FlyoutSize
+    {
+        get => GetPoint("FlyoutWidth", "FlyoutHeight");
+        set => SetPoint("FlyoutWidth", "FlyoutHeight", value);
+    }
+
     public static BasemapStyle BasemapStyle
     {
         get => (BasemapStyle)Get(nameof(BasemapStyle), (int)BasemapStyle.Auto);
