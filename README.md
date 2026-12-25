@@ -34,7 +34,7 @@ Download [TrayRadar.appinstaller](https://github.com/TheJoeFin/tray-radar/releas
 
 You need:
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download).
+- [.NET 11 SDK](https://dotnet.microsoft.com/download).
 - **Developer Mode** turned on (Settings > System > For developers), so the app can be registered with package identity.
 - An [Azure Maps](https://learn.microsoft.com/azure/azure-maps/) subscription key for the basemap. It's optional: without one, the radar draws over a blank background.
 
