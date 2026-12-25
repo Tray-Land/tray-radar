@@ -123,6 +123,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
         Root.ActualThemeChanged += (_, _) => ApplyMapStyle();
         SettingsService.MapSettingChanged += OnMapSettingChanged;
+        ShowRadarView(SettingsService.RadarView);
         ApplyMapStyle();
         UpdateHomePin();
     }
@@ -407,6 +408,10 @@ public sealed partial class RadarFlyoutWindow : WindowEx
             case MapSetting.Style:
                 ApplyMapStyle();
                 break;
+            case MapSetting.RadarView:
+                ShowRadarView(SettingsService.RadarView);
+                _ = _radar.SetViewAsync(SettingsService.RadarView);
+                break;
             case MapSetting.Opacity:
                 _radar.Opacity = SettingsService.RadarOpacity;
                 break;
@@ -426,6 +431,13 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
                 break;
         }
+    }
+
+    /// <summary>Matches the toolbar button and the color key to the radar view.</summary>
+    private void ShowRadarView(RadarView view)
+    {
+        RainOrSnowButton.IsChecked = view == RadarView.PrecipitationType;
+        RadarKey.Show(view);
     }
 
     private void ApplyMapStyle()
@@ -597,13 +609,13 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
         if (timeUtc is not DateTime t)
         {
-            FrameTimeText.Text = "Radar · latest";
+            FrameTimeText.Text = "Latest radar";
             LiveDot.Opacity = 1;
             return;
         }
 
         TimeSpan age = DateTime.UtcNow - t;
-        FrameTimeText.Text = _radar.IsBuffering ? $"Radar · {t.ToLocalTime():t} · loading…" : $"Radar · {t.ToLocalTime():t}";
+        FrameTimeText.Text = _radar.IsBuffering ? $"{t.ToLocalTime():t} · loading…" : $"{t.ToLocalTime():t}";
 
         // Dim the dot for older frames so the loop position is visible at a glance.
         LiveDot.Opacity = age < TimeSpan.FromMinutes(10) ? 1 : 0.35;
@@ -653,6 +665,9 @@ public sealed partial class RadarFlyoutWindow : WindowEx
             _radar.Play();
         }
     }
+
+    private void RainOrSnowButton_Click(object sender, RoutedEventArgs e) =>
+        SettingsService.RadarView = RainOrSnowButton.IsChecked == true ? RadarView.PrecipitationType : RadarView.Strength;
 
     private async void RecenterButton_Click(object sender, RoutedEventArgs e) =>
         await GoToDefaultViewAsync(MapAnimationKind.Default);

@@ -10,6 +10,8 @@ Tray Radar is a WinUI 3 app that lives in the Windows notification area. It has 
 
 - **Radar:** NOAA/NWS base reflectivity mosaic (`conus_bref_qcd` WMS from opengeo.ncep.noaa.gov), which is the same data as radar.weather.gov. The frame list refreshes every 2 minutes while the flyout is open.
 - **Loop:** the toolbar's play button loops through up to 10 scans about 6 minutes apart, ending with the newest, so roughly the last hour. A slider lets you scrub to a single frame, and it stays on that scan while new ones arrive.
+- **Rain or snow view:** the toolbar's snowflake button switches the radar from how strong the precipitation is to what kind it is (NOAA's `conus_pcpn_typ` layer): snow, cold rain, rain, hail, heavy showers or tropical rain. The loop and slider work in both views, and the app remembers your choice. The type is NOAA's estimate, and it has no category for sleet or freezing rain, so those show as something else. "Tropical" describes very moist air, so it can appear far from the tropics.
+- **Color key:** explains the colors of the current view, and is included in copied images. For strength it uses the FAA's words for weather radar: light (below 30 dBZ), moderate (to 40), heavy (to 50) and extreme.
 - **Warnings on the map:** outlines the areas under a National Weather Service tornado (red), severe thunderstorm (yellow), flash flood (green), snow squall (purple) or special marine (orange) warning. You can turn them off in Settings.
 - **Alerts at your location:** a banner shows the most serious weather alert in effect there, of any type, and how many more there are. Click it to read them all in full. With no alerts, there's no banner. Alerts are checked only while the flyout is open, so there are no notifications.
 - **Basemap:** Azure Maps, rendered with [WinUIEx.Maps](https://github.com/dotMorten/WinUIEx.Maps). Styles: match Windows theme, Road, Night, Grayscale, Satellite.
@@ -97,6 +99,7 @@ The tests are a plain .NET project that links in the source files that use no Wi
 | `Views/SettingsPage` | Settings page shown inside the flyout: location, map, startup, and About (with the app version) |
 | `Views/AlertsPage`, `Controls/AlertCard` | Page inside the flyout with the full text of every alert |
 | `Controls/AlertBanner` | The banner for alerts at your location |
+| `Controls/ColorKey` | The key to the radar's colors, for each view |
 | `Controls/LocationPicker` | Shared "device location or ZIP code" control used by onboarding and settings |
 | `Controls/RadarAnimator.cs` | One tile layer per radar scan, loop playback, frame prefetch, periodic refresh |
 | `Controls/WarningOverlay.cs` | The tile layer that outlines warning areas, and its refresh |
@@ -123,7 +126,9 @@ The tests are a plain .NET project that links in the source files that use no Wi
 
 ## How it works
 
-**Radar frames.** `RadarService` reads the `time` dimension from the WMS `GetCapabilities` response and keeps only listed scan times, because the service doesn't interpolate between scans. `RadarAnimator` adds one WinUIEx.Maps `TileLayer` per scan. Hidden frames stay at 0.001 opacity rather than 0, because WinUIEx.Maps skips loading tiles for fully transparent layers. That opacity is low enough to round to nothing when rendered. The map has no "tiles loaded" signal, so playback waits until a new frame has been prefetching for 4 seconds before showing it. That's what the buffering indicator means.
+**Radar frames.** `RadarService` reads the `time` dimension from the WMS `GetCapabilities` response and keeps only listed scan times, because the service doesn't interpolate between scans. `RadarAnimator` adds one WinUIEx.Maps `TileLayer` per scan. Hidden frames stay at 0.001 opacity rather than 0, because WinUIEx.Maps skips loading tiles for fully transparent layers. That opacity is low enough to round to nothing when rendered. Playback waits until the map has drawn a new frame's tiles, or for 4 seconds if the map doesn't confirm it. That's what the buffering indicator means.
+
+Every change to the map's layers makes the app wait for the map's render thread. Switching between the two views therefore replaces all the frames in one or two changes, not one layer at a time.
 
 `FramePicker` takes the scan nearest each 6-minute mark on the clock, plus the newest scan. Because the marks don't move, a new scan adds one frame and leaves the others, with their tiles, in place. On a refresh, the new frame loads behind the one on screen and takes over once the map has drawn it, so the view doesn't blink.
 

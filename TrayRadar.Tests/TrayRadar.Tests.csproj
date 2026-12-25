@@ -31,6 +31,7 @@
     <Compile Include="..\Services\NoaaHttp.cs" Link="App\NoaaHttp.cs" />
     <Compile Include="..\Services\PollSchedule.cs" Link="App\PollSchedule.cs" />
     <Compile Include="..\Services\RadarService.cs" Link="App\RadarService.cs" />
+    <Compile Include="..\Services\RadarView.cs" Link="App\RadarView.cs" />
     <Compile Include="..\Services\WarningAreaService.cs" Link="App\WarningAreaService.cs" />
     <Compile Include="..\Services\WeatherAlert.cs" Link="App\WeatherAlert.cs" />
     <Compile Include="..\Services\WmsTiles.cs" Link="App\WmsTiles.cs" />

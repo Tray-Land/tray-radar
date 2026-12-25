@@ -128,6 +128,27 @@ public class FramePickerTests
         Assert.AreEqual(1, selected);
     }
 
+    [TestMethod]
+    [DataRow("03:00:00 03:06:00 03:12:00", "03:06:08", 1, DisplayName = "Scan some seconds earlier")]
+    [DataRow("03:00:11 03:06:02 03:12:14", "03:06:00", 1, DisplayName = "Scan some seconds later")]
+    [DataRow("03:06:00 03:12:00", "02:30:00", 0, DisplayName = "Before every frame")]
+    [DataRow("03:06:00 03:12:00", "04:00:00", 1, DisplayName = "After every frame")]
+    [DataRow("", "03:06:00", -1, DisplayName = "No frames")]
+    public void SelectNearest_KnownScanTimes_ReturnsClosestFrame(string times, string time, int expected)
+    {
+        int selected = FramePicker.SelectNearest(Frames(times), Times(time)[0]);
+
+        Assert.AreEqual(expected, selected);
+    }
+
+    [TestMethod]
+    public void SelectNearest_UnknownScanTime_ReturnsNewest()
+    {
+        int selected = FramePicker.SelectNearest([null], Times("03:06:00")[0]);
+
+        Assert.AreEqual(0, selected);
+    }
+
     private static DateTime?[] Frames(string times) => [.. Times(times).Select(time => (DateTime?)time)];
 
     private static DateTime[] Times(string times) =>

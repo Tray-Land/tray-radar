@@ -22,6 +22,7 @@ public enum BasemapStyle
 public enum MapSetting
 {
     Style,
+    RadarView,
     Opacity,
     Pin,
     WarningAreas,
@@ -83,6 +84,12 @@ internal static class SettingsService
     {
         get => (BasemapStyle)Get(nameof(BasemapStyle), (int)BasemapStyle.Auto);
         set { Set(nameof(BasemapStyle), (int)value); RaiseMapSettingChanged(MapSetting.Style); }
+    }
+
+    public static RadarView RadarView
+    {
+        get => (RadarView)Get(nameof(RadarView), (int)RadarView.Strength);
+        set { Set(nameof(RadarView), (int)value); RaiseMapSettingChanged(MapSetting.RadarView); }
     }
 
     public static double RadarOpacity

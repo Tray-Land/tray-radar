@@ -67,6 +67,30 @@ internal static class FramePicker
         return newest;
     }
 
+    /// <summary>
+    /// Returns the index in <paramref name="times"/> of the frame closest to <paramref name="time"/>,
+    /// or the last index when no frame's scan time is known (-1 when there are no frames).
+    /// </summary>
+    /// <remarks>
+    /// For switching between radar views, whose scans of the same moment are some seconds apart:
+    /// <see cref="SelectAfterChange"/> would often move on to the next frame.
+    /// </remarks>
+    public static int SelectNearest(IReadOnlyList<DateTime?> times, DateTime time)
+    {
+        int nearest = times.Count - 1;
+        TimeSpan shortest = TimeSpan.MaxValue;
+        for (int i = 0; i < times.Count; i++)
+        {
+            if (times[i] is DateTime candidate && (candidate - time).Duration() < shortest)
+            {
+                nearest = i;
+                shortest = (candidate - time).Duration();
+            }
+        }
+
+        return nearest;
+    }
+
     private static DateTime NearestMark(DateTime time)
     {
         long mark = (time.Ticks + (s_spacing.Ticks / 2)) / s_spacing.Ticks;

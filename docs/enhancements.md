@@ -2,7 +2,7 @@
 
 Planned fixes and features for Tray Radar, with enough detail to start any item in a fresh session.
 
-Last updated: 2026-12-24. Written against commit `d8e58c7` (version 1.2.1).
+Last updated: 2026-12-25. Written against commit `d8e58c7` (version 1.2.1).
 
 ## How to use this file
 
@@ -25,11 +25,11 @@ Statuses: **To do**, **In progress**, **Done**, **Needs decision** (waiting on t
 | [FIX-3](#fix-3-changing-any-map-setting-resets-the-map) | Changing any map setting resets the map | Small | Done | "Keep radar frames and map position across changes" |
 | [TEST-1](#test-1-add-a-test-project) | Add a test project | Small | Done | "Keep radar frames and map position across changes" |
 | [FEAT-1](#feat-1-severe-weather-warnings) | Severe weather warnings | Medium | Done | "Show weather warnings and alerts" |
-| [FEAT-2](#feat-2-rain-or-snow-view) | Rain or snow view | Small | To do | |
+| [FEAT-2](#feat-2-rain-or-snow-view) | Rain or snow view | Small | Done | "Add a rain or snow view and a color key" |
 | [FEAT-3](#feat-3-next-few-hours) | Next few hours | Medium | To do | |
 | [FEAT-4](#feat-4-alaska-hawaii-puerto-rico-and-guam) | Alaska, Hawaii, Puerto Rico and Guam | Medium | To do | |
 | [FEAT-5](#feat-5-tray-icon-that-shows-rain-at-your-location) | Tray icon that shows rain at your location | Medium | Needs decision | |
-| [POL-1](#pol-1-color-key) | Color key | Small | To do | |
+| [POL-1](#pol-1-color-key) | Color key | Small | Done | "Add a rain or snow view and a color key" |
 | [POL-2](#pol-2-scan-age-and-delayed-data-notice) | Scan age and delayed-data notice | Small | To do | |
 | [POL-3](#pol-3-keyboard-shortcuts) | Keyboard shortcuts | Small | To do | |
 | [POL-4](#pol-4-readme-catch-up) | README catch-up | Small | To do | |
@@ -231,7 +231,7 @@ Approach: show an `InfoBar` in the flyout's overlay, near the existing `Connecti
 | ST | Bright green | Tropical and steady rain mix |
 | CT | Dark green | Tropical and heavy shower mix |
 
-The codes and colors come from NOAA's own legend. The meanings are my reading of the standard NOAA codes, so confirm them before writing user-facing text.
+The codes and colors come from NOAA's own legend. The [NWS radar FAQ](https://www.weather.gov/radarfaq) confirms the meanings: warm stratiform (WS), cool stratiform (CS), convective (C), tropical mixes (ST, CT), hail and snow.
 
 **Watch out**
 
@@ -241,11 +241,17 @@ The codes and colors come from NOAA's own legend. The meanings are my reading of
 
 **Approach.** Let `RadarService` take the layer as a parameter, and add a toolbar toggle or a setting. Switching rebuilds the frames through the existing `ClearFrames` and `RefreshAsync`. The toolbar already has five buttons in a 420-pixel flyout, so check the fit.
 
+**Outcome.** A toolbar toggle switches views. `RadarAnimator.SetViewAsync` drops the old frames at once, so old colors never show beside the new key, then reopens on the same moment and keeps a playing loop playing. The sixth button fits because the time text no longer starts with "Radar". The two tropical types share one entry in the key, and the key says that sleet and freezing rain aren't shown separately.
+
+Two bugs turned up. Adding a map layer can let a call from an accessibility tool in, so the view can change in the middle of `LoadFrames`; it now checks for that. And the 30-second retry after a failed refresh really took 2 minutes, because a running `DispatcherQueueTimer` ignores a new `Interval` until `Start` is called again.
+
+**Follow-up (2026-12-25).** Switching views froze the app for up to 1.9 seconds with the old frames still showing, and then the loop held on one frame for about 4 more. Each layer added or removed waits for the map's render thread, and a switch made 20 such changes. `RadarAnimator.ChangeLayers` now makes them as one change by replacing the map's layer collection, and the loop moves on as soon as `WaitForTilesAsync` says the tiles are drawn.
+
 **Done when**
 
-- [ ] You can switch between the two views, and the loop and slider work in both.
-- [ ] The color key matches the current view.
-- [ ] The choice is remembered.
+- [x] You can switch between the two views, and the loop and slider work in both.
+- [x] The color key matches the current view.
+- [x] The choice is remembered.
 
 ### FEAT-3: Next few hours
 
@@ -346,8 +352,10 @@ NOAA publishes the scale as an image (add `request=GetLegendGraphic&format=image
 
 Use words such as "light" and "heavy" rather than only dBZ numbers. Place it so it doesn't cover the map credits. Consider keeping it in copied images: `CopyMapImageToClipboardAsync` hides only the `Overlay` panel.
 
-- [ ] The key is readable in both themes and over every basemap.
-- [ ] Screen readers get a useful description.
+**Outcome.** `Controls/ColorKey` sits above the map credits and stays in copied images. NOAA's legend image is wrong for heavy rain, so the colors up to 64 dBZ were read off map tiles by comparing them with NOAA's raw grid for the same scan (`mrms.ncep.noaa.gov/2D/MergedBaseReflectivityQC`). Colors above that come from the image. The words are the FAA's: light below 30 dBZ, moderate to 40, heavy to 50, then extreme.
+
+- [x] The key is readable in both themes and over every basemap.
+- [x] Screen readers get a useful description.
 
 ### POL-2: Scan age and delayed-data notice
 
@@ -408,3 +416,5 @@ Checked on 2026-12-24 with neutral test locations. None of these need a key.
 | 2026-12-24 | Reviewed the code, tested the services and wrote this file. No items started. The app wasn't run, so effects described above come from the code and from service responses. |
 | 2026-12-24 | Did TEST-1, FIX-1, FIX-2, FIX-3 and POL-5. Checked in the running app with simulated new scans every 15 seconds: one new frame per refresh, no blink at 30 fps, and scrubbing and panning kept. Not checked in the app: the network-change half of POL-5, and a Windows theme change. For later items: `dotnet test TrayRadar.Tests` runs the tests, and new pure classes need a link in its `.csproj`. To check the UI while another copy is running, build a copy of the source with a different `Identity/@Name` and different mutex and event names in `App.xaml.cs`. |
 | 2026-12-24 | Did FEAT-1. Checked in the running app with live alerts in Maine, in both themes, and in the trimmed Release package. Also checked with simulated failures and a local tile server: outlines swap with no gap, known warnings and alerts stay up during an outage, and nothing is requested after hiding. Not checked: a real loss of network, and Narrator reading the banner aloud. For later items: `ForegroundPoller` runs any "only while visible" request with backoff (FEAT-3). `WmsTiles` reads times and builds addresses for any NOAA layer (FEAT-2, FEAT-4). `NoaaHttp` is the shared HTTP client. FEAT-3 will also get errors for places outside the US. POL-3 now includes an Escape bug. A plain `dotnet publish` folder crashes at startup because `Assets` is missing. To check a Release build, unpack the `.msix` instead. |
+| 2026-12-24 | Did FEAT-2 and POL-1, on top of the uncommitted FEAT-1. Checked in the running app: both views in light and dark, the key over every basemap, switching while paused and while playing, 20 quick switches, the choice kept after a restart, nothing running after hiding, and a simulated outage. The trimmed Release build ran too, but was built just before the last two small fixes (retry timer, key margin). Not checked: high contrast, large text sizes, Narrator reading aloud, and colors above 64 dBZ. For later items: POL-2 has room for the age now that the toolbar shows only the time. FEAT-4 can add a region to `RadarService.Layer` and `Endpoint`. To test without the flyout closing, turn off `HideIfFocusLeftWindow` in the test copy. |
+| 2026-12-25 | Fixed the freeze and the held frame when switching between the radar and rain or snow views (see the follow-up under FEAT-2). Checked in a test copy, old code against new. A press froze the app for 1.6 to 1.8 seconds before and about 0.4 after, and the old view stayed up for about 0.25 seconds instead of up to 1.8. Also checked with random switching, hiding, zooming and outages, with button presses arriving during a switch, against NOAA's real tiles, and in the trimmed Release package. The two views were never on screen together, before or after the fix. The first switch to a view still waits for its tiles to download. For later items: change map layers in one go through `RadarAnimator.ChangeLayers`, never in a loop. |

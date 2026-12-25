@@ -41,6 +41,15 @@
             Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
             IsHitTestVisible="False" />
 
+        <!--
+            Above the map credits, which have to stay visible and take two lines with the Satellite
+            basemap. Not in Overlay, so copied images include it.
+        -->
+        <controls:ColorKey
+            x:Name="RadarKey"
+            Margin="8,8,8,40"
+            VerticalAlignment="Bottom" />
+
         <StackPanel
             x:Name="Overlay"
             Margin="8"
@@ -56,6 +65,7 @@
                 <Grid ColumnSpacing="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
@@ -94,8 +104,21 @@
                         ToolTipService.ToolTip="Play loop">
                         <FontIcon FontSize="16" x:Name="PlayIcon" Glyph="&#xE768;" />
                     </Button>
-                    <Button
+                    <ToggleButton
+                        x:Name="RainOrSnowButton"
                         Grid.Column="2"
+                        AutomationProperties.Name="Rain or snow view"
+                        Click="RainOrSnowButton_Click"
+                        Style="{StaticResource ToolbarToggleButtonStyle}"
+                        ToolTipService.ToolTip="Rain or snow view">
+                        <!--  The Windows icon font has no snowflake  -->
+                        <FontIcon
+                            FontFamily="Segoe UI Symbol"
+                            FontSize="20"
+                            Glyph="&#x2744;" />
+                    </ToggleButton>
+                    <Button
+                        Grid.Column="3"
                         AutomationProperties.Name="Go to default view"
                         Click="RecenterButton_Click"
                         Style="{StaticResource ToolbarButtonStyle}"
@@ -103,7 +126,7 @@
                         <FontIcon FontSize="16" Glyph="&#xE80F;" />
                     </Button>
                     <Button
-                        Grid.Column="3"
+                        Grid.Column="4"
                         AutomationProperties.Name="Save current view as default"
                         Click="SaveViewButton_Click"
                         Style="{StaticResource ToolbarButtonStyle}"
@@ -111,7 +134,7 @@
                         <FontIcon FontSize="16" x:Name="SaveViewIcon" Glyph="&#xE718;" />
                     </Button>
                     <Button
-                        Grid.Column="4"
+                        Grid.Column="5"
                         AutomationProperties.Name="Copy map as image"
                         Click="CopyImageButton_Click"
                         Style="{StaticResource ToolbarButtonStyle}"
@@ -134,7 +157,7 @@
                         </Grid>
                     </Button>
                     <Button
-                        Grid.Column="5"
+                        Grid.Column="6"
                         AutomationProperties.Name="Settings"
                         Click="SettingsButton_Click"
                         Style="{StaticResource ToolbarButtonStyle}"
