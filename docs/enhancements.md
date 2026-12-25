@@ -357,6 +357,8 @@ Use words such as "light" and "heavy" rather than only dBZ numbers. Place it so 
 - [x] The key is readable in both themes and over every basemap.
 - [x] Screen readers get a useful description.
 
+**Later change.** The key is now hidden until the ⓘ toggle at the lower left of the map is checked, and the choice is saved (`SettingsService.ShowColorKey`). The toggle is left out of copied images.
+
 ### POL-2: Scan age and delayed-data notice
 
 The toolbar shows only a clock time. If NOAA stops publishing but its server still answers, the only hint is that the green dot dims after 10 minutes (`UpdateScanTime` in `Views/RadarFlyoutWindow.xaml.cs`).

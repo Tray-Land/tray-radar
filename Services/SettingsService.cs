@@ -92,6 +92,13 @@ internal static class SettingsService
         set { Set(nameof(RadarView), (int)value); RaiseMapSettingChanged(MapSetting.RadarView); }
     }
 
+    /// <summary>Whether the flyout shows the key to the radar's colors.</summary>
+    public static bool ShowColorKey
+    {
+        get => Get(nameof(ShowColorKey), false);
+        set => Set(nameof(ShowColorKey), value);
+    }
+
     public static double RadarOpacity
     {
         get => Math.Clamp(Get(nameof(RadarOpacity), 0.75), 0.1, 1.0);

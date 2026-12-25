@@ -42,13 +42,38 @@
             IsHitTestVisible="False" />
 
         <!--
-            Above the map credits, which have to stay visible and take two lines with the Satellite
-            basemap. Not in Overlay, so copied images include it.
+            Just above the map credits, which have to stay visible. ApplyMapStyle raises it for
+            credits that take two lines. Not in Overlay, so copied images include it.
         -->
         <controls:ColorKey
             x:Name="RadarKey"
-            Margin="8,8,8,40"
-            VerticalAlignment="Bottom" />
+            Margin="8,8,8,30"
+            VerticalAlignment="Bottom"
+            Visibility="Collapsed" />
+
+        <!--  In the corner, level with the credits. Left out of copied images, unlike the key.  -->
+        <Border
+            x:Name="KeyButtonHost"
+            Margin="4"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
+            BorderThickness="1"
+            CornerRadius="6">
+            <ToggleButton
+                x:Name="ColorKeyButton"
+                Width="22"
+                Height="22"
+                MinWidth="22"
+                MinHeight="22"
+                AutomationProperties.Name="Color key"
+                Click="ColorKeyButton_Click"
+                Style="{StaticResource ToolbarToggleButtonStyle}"
+                ToolTipService.ToolTip="Color key">
+                <FontIcon FontSize="13" Glyph="&#xE946;" />
+            </ToggleButton>
+        </Border>
 
         <StackPanel
             x:Name="Overlay"

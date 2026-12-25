@@ -131,6 +131,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         Root.ActualThemeChanged += (_, _) => ApplyMapStyle();
         SettingsService.MapSettingChanged += OnMapSettingChanged;
         ShowRadarView(SettingsService.RadarView);
+        ShowColorKey(SettingsService.ShowColorKey);
         ApplyMapStyle();
         UpdateHomePin();
     }
@@ -451,6 +452,19 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         RadarKey.Show(view);
     }
 
+    private void ShowColorKey(bool show)
+    {
+        ColorKeyButton.IsChecked = show;
+        RadarKey.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ColorKeyButton_Click(object sender, RoutedEventArgs e)
+    {
+        bool show = ColorKeyButton.IsChecked == true;
+        SettingsService.ShowColorKey = show;
+        ShowColorKey(show);
+    }
+
     private void ApplyMapStyle()
     {
         if (Secrets.AzureMapsKey is null)
@@ -473,6 +487,9 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         // Match the cover to the basemap's overall tone so the reveal doesn't flash either way.
         bool darkMap = style is MapStyle.Night or MapStyle.GrayscaleDark or MapStyle.SatelliteWithRoads;
         MapCover.RequestedTheme = darkMap ? ElementTheme.Dark : ElementTheme.Light;
+
+        // The satellite imagery's credits are long enough to wrap onto a second line.
+        RadarKey.Margin = new Thickness(8, 8, 8, style == MapStyle.SatelliteWithRoads ? 44 : 30);
         if (Map.MapStyle == style)
         {
             // Such as a Windows theme change with a basemap that doesn't follow it.
@@ -710,13 +727,14 @@ public sealed partial class RadarFlyoutWindow : WindowEx
     }
 
     /// <summary>
-    /// Copies what the user sees (map + radar, without the toolbar) to the clipboard as a PNG.
+    /// Copies what the user sees (map + radar, without the toolbar or color key button) to the clipboard as a PNG.
     /// The map is GPU-rendered and invisible to RenderTargetBitmap, so the window is read from the screen.
     /// </summary>
     private async Task CopyMapImageToClipboardAsync()
     {
-        // Hide the toolbar overlay and let the compositor present a frame without it.
+        // Hide the controls and let the compositor present a frame without them.
         Overlay.Opacity = 0;
+        KeyButtonHost.Opacity = 0;
         try
         {
             await Task.Delay(120);
@@ -751,6 +769,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         finally
         {
             Overlay.Opacity = 1;
+            KeyButtonHost.Opacity = 1;
         }
     }
 
