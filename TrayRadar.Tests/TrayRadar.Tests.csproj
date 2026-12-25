@@ -32,6 +32,7 @@
     <Compile Include="..\Services\FramePicker.cs" Link="App\FramePicker.cs" />
     <Compile Include="..\Services\NoaaHttp.cs" Link="App\NoaaHttp.cs" />
     <Compile Include="..\Services\PollSchedule.cs" Link="App\PollSchedule.cs" />
+    <Compile Include="..\Services\RadarRegion.cs" Link="App\RadarRegion.cs" />
     <Compile Include="..\Services\RadarService.cs" Link="App\RadarService.cs" />
     <Compile Include="..\Services\RadarView.cs" Link="App\RadarView.cs" />
     <Compile Include="..\Services\ScanAge.cs" Link="App\ScanAge.cs" />

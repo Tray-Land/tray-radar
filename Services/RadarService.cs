@@ -16,17 +16,19 @@ internal static class RadarService
     /// Returns up to <see cref="FrameCount"/> recent frame timestamps (UTC, oldest first). Each view
     /// has its own, because the two mosaics' scan times differ by some seconds.
     /// </summary>
-    public static async Task<IReadOnlyList<DateTime>> GetFrameTimesAsync(RadarView view, CancellationToken cancellationToken = default) =>
-        FramePicker.Pick(await WmsTiles.GetTimesAsync(Endpoint(view), cancellationToken), FrameCount);
+    public static async Task<IReadOnlyList<DateTime>> GetFrameTimesAsync(RadarRegion region, RadarView view, CancellationToken cancellationToken = default) =>
+        FramePicker.Pick(await WmsTiles.GetTimesAsync(Endpoint(region, view), cancellationToken), FrameCount);
 
     /// <summary>
     /// Builds a WinUIEx.Maps tile URL template for the radar at a specific scan time
     /// (or the latest scan when <paramref name="time"/> is null).
     /// </summary>
-    public static string BuildTileUrl(RadarView view, DateTime? time) =>
-        WmsTiles.BuildUrl(Endpoint(view), Layer(view), style: string.Empty, time);
+    public static string BuildTileUrl(RadarRegion region, RadarView view, DateTime? time) =>
+        WmsTiles.BuildUrl(Endpoint(region, view), Layer(region, view), style: string.Empty, time);
 
-    private static string Layer(RadarView view) => view == RadarView.PrecipitationType ? "conus_pcpn_typ" : "conus_bref_qcd";
+    private static string Layer(RadarRegion region, RadarView view) =>
+        region.Id + (view == RadarView.PrecipitationType ? "_pcpn_typ" : "_bref_qcd");
 
-    private static string Endpoint(RadarView view) => $"https://opengeo.ncep.noaa.gov/geoserver/conus/{Layer(view)}/ows";
+    private static string Endpoint(RadarRegion region, RadarView view) =>
+        $"https://opengeo.ncep.noaa.gov/geoserver/{region.Id}/{Layer(region, view)}/ows";
 }

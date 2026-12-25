@@ -5,7 +5,7 @@ using WinUIEx;
 
 namespace TrayRadar.Views;
 
-/// <summary>First-run window: US-only notice and location choice.</summary>
+/// <summary>First-run window: coverage notice and location choice.</summary>
 public sealed partial class OnboardingWindow : WindowEx
 {
     private LocationChoice? _choice;

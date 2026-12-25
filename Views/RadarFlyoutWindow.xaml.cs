@@ -434,7 +434,16 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
     private async Task GoToDefaultViewAsync(MapAnimationKind animation)
     {
-        (double Lat, double Lon)? center = SettingsService.DefaultCenter ?? SettingsService.HomeLocation;
+        (double Lat, double Lon)? center = SettingsService.DefaultCenter;
+
+        // A view saved before the device moved to another region would open on a map with no radar.
+        // It stays saved for when the device comes back.
+        RadarRegion region = RadarRegion.ForHome(SettingsService.HomeLocation);
+        if (center is not { } saved || !region.Tiles.Contains(saved.Lat, saved.Lon))
+        {
+            center = SettingsService.HomeLocation;
+        }
+
         if (center is not { } c)
         {
             return;
@@ -485,6 +494,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
                 _forecast.OnSettingChanged();
                 break;
             case MapSetting.View:
+                ShowHomeRegion();
                 UpdateHomePin();
                 _alerts.OnLocationChanged();
                 _forecast.OnLocationChanged();
@@ -495,6 +505,14 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
                 break;
         }
+    }
+
+    /// <summary>Switches the radar and warnings to the home location's region, if it changed.</summary>
+    private void ShowHomeRegion()
+    {
+        RadarRegion region = RadarRegion.ForHome(SettingsService.HomeLocation);
+        _warnings.Region = region;
+        _ = _radar.SetRegionAsync(region);
     }
 
     /// <summary>Matches the toolbar button and the color key to the radar view.</summary>
@@ -670,15 +688,25 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
         s_lastDeviceLocationUtc = DateTime.UtcNow;
         (double Lat, double Lon)? point = await LocationService.TryGetDeviceLocationAsync(TimeSpan.FromSeconds(10));
-        if (point is { } p && LocationService.IsInConus(p.Lat, p.Lon))
+        if (point is { } p && RadarRegion.Find(p.Lat, p.Lon) is { } region)
         {
-            // Only the pin and the alerts move; the saved default view is the user's choice.
+            // Only the pin and the alerts move; the saved default view is the user's choice. A new
+            // region is the exception, because its radar is nowhere near that view.
+            bool changedRegion = region != RadarRegion.ForHome(SettingsService.HomeLocation);
             SettingsService.HomeLocation = p;
             if (!_isClosed)
             {
                 UpdateHomePin();
                 _alerts.OnLocationChanged();
                 _forecast.OnLocationChanged();
+                if (changedRegion)
+                {
+                    ShowHomeRegion();
+                    if (_isPopupVisible)
+                    {
+                        _ = GoToDefaultViewAsync(MapAnimationKind.Default);
+                    }
+                }
             }
         }
     }

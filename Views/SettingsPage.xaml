@@ -120,7 +120,7 @@
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
                     TextWrapping="Wrap">
-                    <Run Text="Tray Radar covers the contiguous United States only." />
+                    <Run Text="Tray Radar covers the 50 states, Puerto Rico, the U.S. Virgin Islands, Guam and the Northern Mariana Islands." />
                     <LineBreak />
                     <Run Text="Radar data: NOAA / National Weather Service (the same mosaic as radar.weather.gov)." />
                     <LineBreak />

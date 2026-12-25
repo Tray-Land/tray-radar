@@ -11,10 +11,25 @@ public class RadarServiceTests
     [DataRow(RadarView.PrecipitationType, "conus_pcpn_typ")]
     public void BuildTileUrl_ForEachView_AsksForItsLayer(RadarView view, string layer)
     {
-        string url = RadarService.BuildTileUrl(view, null);
+        string url = RadarService.BuildTileUrl(RadarRegion.Conus, view, null);
 
         Assert.StartsWith($"https://opengeo.ncep.noaa.gov/geoserver/conus/{layer}/ows?", url);
         Assert.Contains($"&layers={layer}&", url);
+    }
+
+    [TestMethod]
+    [DataRow("alaska")]
+    [DataRow("hawaii")]
+    [DataRow("carib")]
+    [DataRow("guam")]
+    public void BuildTileUrl_ForEachRegion_AsksForItsMosaic(string id)
+    {
+        RadarRegion region = RadarRegion.All.Single(r => r.Id == id);
+
+        string url = RadarService.BuildTileUrl(region, RadarView.PrecipitationType, null);
+
+        Assert.StartsWith($"https://opengeo.ncep.noaa.gov/geoserver/{id}/{id}_pcpn_typ/ows?", url);
+        Assert.Contains($"&layers={id}_pcpn_typ&", url);
     }
 
     [TestMethod]
@@ -22,7 +37,7 @@ public class RadarServiceTests
     {
         DateTime scan = new(2026, 12, 25, 4, 20, 11, DateTimeKind.Utc);
 
-        string url = RadarService.BuildTileUrl(RadarView.Strength, scan);
+        string url = RadarService.BuildTileUrl(RadarRegion.Conus, RadarView.Strength, scan);
 
         StringAssert.EndsWith(url, "&time=2026-12-25T04:20:11.000Z");
     }
@@ -32,9 +47,9 @@ public class RadarServiceTests
     {
         DateTime scan = new(2026, 12, 25, 4, 20, 11, DateTimeKind.Utc);
 
-        string url = RadarService.BuildTileUrl(RadarView.Strength, scan.ToLocalTime());
+        string url = RadarService.BuildTileUrl(RadarRegion.Conus, RadarView.Strength, scan.ToLocalTime());
 
-        Assert.AreEqual(RadarService.BuildTileUrl(RadarView.Strength, scan), url);
+        Assert.AreEqual(RadarService.BuildTileUrl(RadarRegion.Conus, RadarView.Strength, scan), url);
     }
 
     [TestMethod]
@@ -49,7 +64,7 @@ public class RadarServiceTests
         {
             CultureInfo.CurrentCulture = new CultureInfo(culture);
 
-            string url = RadarService.BuildTileUrl(RadarView.Strength, scan);
+            string url = RadarService.BuildTileUrl(RadarRegion.Conus, RadarView.Strength, scan);
 
             StringAssert.EndsWith(url, "&time=2026-12-25T04:20:11.000Z");
         }
@@ -62,7 +77,7 @@ public class RadarServiceTests
     [TestMethod]
     public void BuildTileUrl_WithoutTime_AsksForLatestScan()
     {
-        string url = RadarService.BuildTileUrl(RadarView.Strength, null);
+        string url = RadarService.BuildTileUrl(RadarRegion.Conus, RadarView.Strength, null);
 
         Assert.DoesNotContain("time=", url);
     }
@@ -70,7 +85,7 @@ public class RadarServiceTests
     [TestMethod]
     public void BuildTileUrl_Always_KeepsBoundingBoxPlaceholder()
     {
-        string url = RadarService.BuildTileUrl(RadarView.Strength, null);
+        string url = RadarService.BuildTileUrl(RadarRegion.Conus, RadarView.Strength, null);
 
         Assert.Contains("&bbox={bbox-epsg-3857}&", url);
     }

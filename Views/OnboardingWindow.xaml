@@ -32,12 +32,12 @@
         </StackPanel>
 
         <InfoBar
-            Title="United States only"
+            Title="United States and territories only"
             Grid.Row="1"
             IsClosable="False"
             IsOpen="True"
-            Message="Tray Radar currently works only in the contiguous United States (the lower 48 states). Radar isn't available for other locations yet."
-            Severity="Warning" />
+            Message="Tray Radar works in the 50 states, Puerto Rico, the U.S. Virgin Islands, Guam and the Northern Mariana Islands. Radar isn't available elsewhere."
+            Severity="Informational" />
 
         <TextBlock
             Grid.Row="2"

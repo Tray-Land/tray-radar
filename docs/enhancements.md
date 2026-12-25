@@ -2,7 +2,7 @@
 
 Planned fixes and features for Tray Radar, with enough detail to start any item in a fresh session.
 
-Last updated: 2026-12-25. Written against commit `d8e58c7` (version 1.2.1).
+Last updated: 2026-12-25. Written against commit `d8e58c7` (version 1.2.1). The line numbers under FEAT-4 are from before it was built.
 
 ## How to use this file
 
@@ -27,7 +27,7 @@ Statuses: **To do**, **In progress**, **Done**, **Needs decision** (waiting on t
 | [FEAT-1](#feat-1-severe-weather-warnings) | Severe weather warnings | Medium | Done | "Show weather warnings and alerts" |
 | [FEAT-2](#feat-2-rain-or-snow-view) | Rain or snow view | Small | Done | "Add a rain or snow view and a color key" |
 | [FEAT-3](#feat-3-next-few-hours) | Next few hours | Medium | Done | "Show the next few hours of forecast" |
-| [FEAT-4](#feat-4-alaska-hawaii-puerto-rico-and-guam) | Alaska, Hawaii, Puerto Rico and Guam | Medium | To do | |
+| [FEAT-4](#feat-4-alaska-hawaii-puerto-rico-and-guam) | Alaska, Hawaii, Puerto Rico and Guam | Medium | Done | "Cover Alaska, Hawaii, Puerto Rico and Guam" |
 | [FEAT-5](#feat-5-tray-icon-that-shows-rain-at-your-location) | Tray icon that shows rain at your location | Medium | Needs decision | |
 | [POL-1](#pol-1-color-key) | Color key | Small | Done | "Add a rain or snow view and a color key" |
 | [POL-2](#pol-2-scan-age-and-delayed-data-notice) | Scan age and delayed-data notice | Small | Done | "Show the scan's age and when radar data is delayed" |
@@ -310,12 +310,14 @@ The forecast is for the saved location, not wherever the map has been panned to,
 
 **Check first.** Whether the Census ZIP file includes Puerto Rico and Guam. If Guam is missing, those users can still use their device location.
 
+**Outcome.** The Census file includes Puerto Rico, the U.S. Virgin Islands, Guam and the Northern Marianas, so all of them have ZIP lookup (489 rows added). `Services/RadarRegion.cs` holds two boxes per region, because the mosaic bounds in the table are too wide to decide coverage (they take in Havana and Toronto, for example). Tight boxes around the land decide that, and the table's bounds limit the tiles. Alerts and the forecast needed no changes: both answered for every region. A device that moves to another region skips a saved default view outside the new mosaic, without erasing it. Adak (ZIP 99546) is just west of the Alaska mosaic, so it isn't covered. The location picker's status text didn't wrap, which cut off the longer "outside coverage" message; it does now.
+
 **Done when**
 
-- [ ] A ZIP code or device location in each region opens on working radar.
-- [ ] Changing region replaces the frames without a restart.
-- [ ] Region selection is tested, including Key West and points outside every region.
-- [ ] Locations with no coverage still get a clear message.
+- [x] A ZIP code or device location in each region opens on working radar.
+- [x] Changing region replaces the frames without a restart.
+- [x] Region selection is tested, including Key West and points outside every region.
+- [x] Locations with no coverage still get a clear message.
 
 ### FEAT-5: Tray icon that shows rain at your location
 
@@ -428,3 +430,4 @@ Checked on 2026-12-24 with neutral test locations. None of these need a key.
 | 2026-12-25 | Fixed the freeze and the held frame when switching between the radar and rain or snow views (see the follow-up under FEAT-2). Checked in a test copy, old code against new. A press froze the app for 1.6 to 1.8 seconds before and about 0.4 after, and the old view stayed up for about 0.25 seconds instead of up to 1.8. Also checked with random switching, hiding, zooming and outages, with button presses arriving during a switch, against NOAA's real tiles, and in the trimmed Release package. The two views were never on screen together, before or after the fix. The first switch to a view still waits for its tiles to download. For later items: change map layers in one go through `RadarAnimator.ChangeLayers`, never in a loop. |
 | 2026-12-25 | Did POL-2, on top of the uncommitted FEAT-1, FEAT-2 and POL-1. Checked in a test copy with recent scans hidden, to act as if NOAA had stopped publishing: the notice shows, gives way to an outage, stays through playing and switching views, and clears on recovery. Also checked: light and dark, wide time formats, the age moving on with no refresh, and no timer ticks while hidden or behind Settings. The trimmed Release package ran too. Not checked: high contrast, large text sizes, Narrator reading aloud, and waking from sleep. For later items: the toolbar text has no room left. Give each named element in XAML its own line, or the build fails with WMC0610. A second `winapp run` closes the running copy, so to open a test copy's flyout, start `shell:AppsFolder\<package family name>!App` instead. |
 | 2026-12-25 | Did FEAT-3. Checked in a test copy: hours in local time, light and dark, turning it off, copying as image, no new download after the window closed and reopened, a simulated failure and recovery, and a change of ZIP code. The trimmed Release package ran too. Not checked: high contrast, large text sizes, Narrator reading aloud, the smallest flyout height, and a place outside the United States in the app. For later items: the flyout's root grid now has two rows, so anything that covers it must span both (`AddCoveringPage`). FEAT-4 should need no forecast changes, because the forecast takes any point the Weather Service covers. |
+| 2026-12-25 | Did FEAT-4. Checked in a test copy: ZIP codes in Honolulu, Anchorage, San Juan, Guam, the Virgin Islands and Boston, switching between them without a restart, a simulated device move from Boston to Honolulu with a saved view, the out-of-coverage message, and rain or snow with the loop in Hawaii. The trimmed Release package ran too. Not checked: a real device outside the lower 48, warning outlines in the new regions (none seen), and dark theme. For later items: the test copy stays in device-location mode after picking it, so switch back to a ZIP before screenshots, or they show where the PC is. |

@@ -8,17 +8,17 @@ Tray Radar is a WinUI 3 app that lives in the Windows notification area. It has 
 
 ## Features
 
-- **Radar:** NOAA/NWS base reflectivity mosaic (`conus_bref_qcd` WMS from opengeo.ncep.noaa.gov), which is the same data as radar.weather.gov. The frame list refreshes every 2 minutes while the flyout is open.
+- **Radar:** NOAA/NWS base reflectivity mosaic (WMS from opengeo.ncep.noaa.gov), which is the same data as radar.weather.gov. The frame list refreshes every 2 minutes while the flyout is open.
 - **Scan age:** the toolbar shows when the scan on screen was taken and how long ago that was, and the age keeps counting while the flyout is open. A new scan is normally 1 to 4 minutes old when it arrives. If the newest one is more than 15 minutes old, the flyout says that radar data is delayed.
 - **Loop:** the toolbar's play button loops through up to 10 scans about 6 minutes apart, ending with the newest, so roughly the last hour. A slider lets you scrub to a single frame, and it stays on that scan while new ones arrive.
-- **Rain or snow view:** the toolbar's snowflake button switches the radar from how strong the precipitation is to what kind it is (NOAA's `conus_pcpn_typ` layer): snow, cold rain, rain, hail, heavy showers or tropical rain. The loop and slider work in both views, and the app remembers your choice. The type is NOAA's estimate, and it has no category for sleet or freezing rain, so those show as something else. "Tropical" describes very moist air, so it can appear far from the tropics.
+- **Rain or snow view:** the toolbar's snowflake button switches the radar from how strong the precipitation is to what kind it is (NOAA's precipitation type layer): snow, cold rain, rain, hail, heavy showers or tropical rain. The loop and slider work in both views, and the app remembers your choice. The type is NOAA's estimate, and it has no category for sleet or freezing rain, so those show as something else. "Tropical" describes very moist air, so it can appear far from the tropics.
 - **Color key:** the ⓘ button at the lower left of the map shows or hides it, and the app remembers your choice. It's hidden until you turn it on. It explains the colors of the current view, and is included in copied images while shown. For strength it uses the FAA's words for weather radar: light (below 30 dBZ), moderate (to 40), heavy (to 50) and extreme.
 - **Warnings on the map:** outlines the areas under a National Weather Service tornado (red), severe thunderstorm (yellow), flash flood (green), snow squall (purple) or special marine (orange) warning. You can turn them off in Settings.
 - **Alerts at your location:** a banner shows the most serious weather alert in effect there, of any type, and how many more there are. Click it to read them all in full. With no alerts, there's no banner. Alerts are checked only while the flyout is open, so there are no notifications.
 - **Next few hours:** a strip under the map shows the hour in progress and the five after it at your location: temperature and chance of precipitation, with the forecast's short description on hover. It's the National Weather Service hourly forecast, for your saved location rather than wherever you've moved the map. It's downloaded again only when it's more than 30 minutes old, is left out of copied images, and hides if it can't be fetched. The thermometer button at the lower left of the map shows or hides it, as does a switch in Settings.
 - **Basemap:** Azure Maps, rendered with [WinUIEx.Maps](https://github.com/dotMorten/WinUIEx.Maps). Styles: match Windows theme, Road, Night, Grayscale, Satellite.
 - **Location:** your device location or a US ZIP code. ZIP codes are looked up offline in the bundled Census ZCTA centroids.
-- **Coverage:** the contiguous United States (lower 48) only.
+- **Coverage:** the 50 states, Puerto Rico, the U.S. Virgin Islands, Guam and the Northern Mariana Islands. NOAA publishes a separate radar mosaic for the lower 48, Alaska, Hawaii, the Caribbean and Guam. The app shows the one for your location, so panning into another of those areas shows no radar. Adak and the Aleutians west of it are outside the Alaska mosaic. If your device moves to another area, the map goes to your new location, and your saved default view is kept for when you return.
 - **Default view:** the pin button saves the current view as the one the flyout opens to. The home button returns to that view. Every open starts at the default view.
 - **Light dismiss:** the flyout hides when it loses focus, and clicking the tray icon again toggles it.
 - **Resizing:** drag an edge or corner of the flyout to resize it. It can get shorter than its starting size, but not narrower. It reopens next to the tray icon at that size, scaled for the display it opens on and shrunk if it wouldn't fit.
@@ -118,7 +118,8 @@ The tests are a plain .NET project that links in the source files that use no Wi
 | `Services/ScanAge.cs` | Words a scan's age, and decides when radar data counts as delayed |
 | `Services/NoaaHttp.cs` | The HTTP client shared by all NOAA requests |
 | `Services/FramePicker.cs` | Picks which scans become loop frames, and which frame to show after a refresh |
-| `Services/LocationService.cs` | Device geolocation and the lower-48 bounding box |
+| `Services/LocationService.cs` | Device geolocation |
+| `Services/RadarRegion.cs` | The five radar areas: where each accepts a location, and the bounds of its mosaic |
 | `Services/ZipLookupService.cs` | Offline ZIP code to coordinate lookup from `Assets/Data/zcta.csv` |
 | `Services/SettingsService.cs` | Typed wrapper over `ApplicationData.LocalSettings` |
 | `Services/WindowPlacementService.cs` | Positions the flyout next to the tray icon, whichever edge the taskbar is on |
@@ -132,6 +133,8 @@ The tests are a plain .NET project that links in the source files that use no Wi
 | `build-msix-for-gh.ps1` | Builds, signs and verifies a release, and drafts it on GitHub |
 
 ## How it works
+
+**Regions.** `RadarRegion` picks the mosaic from your home location. Each region has two boxes: a tight one around the land, which decides whether a location is accepted, and the wider bounds of NOAA's mosaic, which limit the tile requests. When the region changes, the radar frames and warning outlines are replaced.
 
 **Radar frames.** `RadarService` reads the `time` dimension from the WMS `GetCapabilities` response and keeps only listed scan times, because the service doesn't interpolate between scans. `RadarAnimator` adds one WinUIEx.Maps `TileLayer` per scan. Hidden frames stay at 0.001 opacity rather than 0, because WinUIEx.Maps skips loading tiles for fully transparent layers. That opacity is low enough to round to nothing when rendered. Playback waits until the map has drawn a new frame's tiles, or for 4 seconds if the map doesn't confirm it. That's what the buffering indicator means.
 
@@ -155,14 +158,14 @@ Both retry after 30 seconds, then wait longer after each failure, up to 10 minut
 
 ## ZIP code data
 
-`Assets/Data/zcta.csv` is generated from the US Census Bureau ZCTA Gazetteer. It has `zip,lat,lon` rows for ZIP code areas inside the lower 48. To regenerate it:
+`Assets/Data/zcta.csv` is generated from the US Census Bureau ZCTA Gazetteer. It has `zip,lat,lon` rows for ZIP code areas in the regions the app covers. To regenerate it:
 
 ```powershell
 pwsh tools/Build-ZipData.ps1            # uses the 2025 Gazetteer
 pwsh tools/Build-ZipData.ps1 -Year 2026 # a different year
 ```
 
-The script's lower-48 bounding box must match `LocationService.IsInConus`.
+The script's bounding boxes must match the `Coverage` boxes in `Services/RadarRegion.cs`.
 
 ## Troubleshooting
 

@@ -29,7 +29,6 @@ internal sealed class RadarAnimator
     private static readonly TimeSpan TileLoadFallbackDelay = TimeSpan.FromMilliseconds(2500);
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan FailedRefreshRetry = TimeSpan.FromSeconds(30);
-    private static readonly TileLayerBounds ConusBounds = new(-130, 20, -60, 55);
 
     private readonly MapControl _map;
     private readonly DispatcherQueueTimer _stepTimer;
@@ -41,6 +40,7 @@ internal sealed class RadarAnimator
     private int _current = -1;
     private double _opacity = SettingsService.RadarOpacity;
     private RadarView _view = SettingsService.RadarView;
+    private RadarRegion _region = RadarRegion.ForHome(SettingsService.HomeLocation);
     private bool _buffering;
     private bool _isActive;
 
@@ -135,9 +135,15 @@ internal sealed class RadarAnimator
     /// Changes what the radar shows. The new view opens on the same moment, and a playing loop keeps
     /// playing.
     /// </summary>
-    public async Task SetViewAsync(RadarView view)
+    public Task SetViewAsync(RadarView view) => SwitchToAsync(_region, view);
+
+    /// <summary>Changes which area's radar mosaic is shown.</summary>
+    public Task SetRegionAsync(RadarRegion region) => SwitchToAsync(region, _view);
+
+    /// <summary>Replaces every frame with those of another mosaic.</summary>
+    private async Task SwitchToAsync(RadarRegion region, RadarView view)
     {
-        if (_view == view)
+        if (_region == region && _view == view)
         {
             return;
         }
@@ -150,6 +156,7 @@ internal sealed class RadarAnimator
         }
 
         // Drop the old frames right away, so their colors never show next to the new view's key.
+        _region = region;
         _view = view;
         DropFrames();
         if (_isActive)
@@ -268,7 +275,7 @@ internal sealed class RadarAnimator
             bool failed = false;
             try
             {
-                times = await RadarService.GetFrameTimesAsync(_view);
+                times = await RadarService.GetFrameTimesAsync(_region, _view);
             }
             catch (Exception ex)
             {
@@ -357,12 +364,12 @@ internal sealed class RadarAnimator
     /// Creates a layer for NOAA tiles that loads as soon as it's on the map but can't be seen until
     /// its opacity is raised.
     /// </summary>
-    internal static TileLayer CreateHiddenLayer(string tileUrl) => new(new TileLayerOptions
+    internal static TileLayer CreateHiddenLayer(string tileUrl, GeoBox bounds) => new(new TileLayerOptions
     {
         TileUrl = tileUrl,
         TileSize = 256,
         MaxSourceZoom = 12,
-        Bounds = ConusBounds,
+        Bounds = new TileLayerBounds(bounds.West, bounds.South, bounds.East, bounds.North),
     })
     {
         FadeDuration = TimeSpan.Zero,
@@ -431,7 +438,7 @@ internal sealed class RadarAnimator
         {
             if (!reuseExisting || !_frames.Exists(frame => frame.Time == time))
             {
-                TileLayer layer = CreateHiddenLayer(RadarService.BuildTileUrl(_view, time));
+                TileLayer layer = CreateHiddenLayer(RadarService.BuildTileUrl(_region, _view, time), _region.Tiles);
                 added.Add(new RadarFrame(time, layer) { ReadyUtc = readyUtc });
             }
         }

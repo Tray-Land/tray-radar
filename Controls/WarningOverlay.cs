@@ -20,6 +20,7 @@ internal sealed class WarningOverlay
     private readonly ForegroundPoller _poller;
     private bool _isActive;
     private bool _isEnabled = SettingsService.ShowWarningAreas;
+    private RadarRegion _region = RadarRegion.ForHome(SettingsService.HomeLocation);
     private TileLayer? _shown;
     private DateTime? _shownTime;
 
@@ -59,6 +60,26 @@ internal sealed class WarningOverlay
                 Clear();
             }
             else if (_isActive)
+            {
+                _poller.Start();
+            }
+        }
+    }
+
+    /// <summary>Limits the warning tiles to the area whose radar is shown.</summary>
+    public RadarRegion Region
+    {
+        set
+        {
+            if (_region == value)
+            {
+                return;
+            }
+
+            // A layer's bounds are fixed, so start over with a new one.
+            _region = value;
+            Clear();
+            if (_isActive && _isEnabled)
             {
                 _poller.Start();
             }
@@ -112,7 +133,7 @@ internal sealed class WarningOverlay
             return;
         }
 
-        TileLayer layer = RadarAnimator.CreateHiddenLayer(WarningAreaService.BuildTileUrl(time));
+        TileLayer layer = RadarAnimator.CreateHiddenLayer(WarningAreaService.BuildTileUrl(time), _region.Tiles);
         _map.Layers.Insert(_map.Layers.IndexOf(_layerAbove), layer);
         if (_shown is not null)
         {

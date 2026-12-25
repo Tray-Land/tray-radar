@@ -35,17 +35,24 @@
                 Content="Use ZIP" />
         </Grid>
 
-        <StackPanel Orientation="Horizontal" Spacing="8">
+        <!--  A grid, not a horizontal stack panel, so long messages wrap.  -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
             <ProgressRing
                 x:Name="Busy"
                 Width="16"
                 Height="16"
+                Margin="0,0,8,0"
                 IsActive="False"
                 Visibility="Collapsed" />
             <TextBlock
                 x:Name="StatusText"
+                Grid.Column="1"
                 Style="{StaticResource CaptionTextBlockStyle}"
                 TextWrapping="Wrap" />
-        </StackPanel>
+        </Grid>
     </StackPanel>
 </UserControl>
