@@ -13,7 +13,7 @@ public sealed record LocationChoice(LocationMode Mode, double Lat, double Lon, s
         : $"Device location ({Lat:0.00}, {Lon:0.00})";
 }
 
-/// <summary>Lets the user pick a location from the device or a US ZIP code (CONUS only).</summary>
+/// <summary>Lets the user pick a location from the device or a US ZIP code, where there's radar.</summary>
 public sealed partial class LocationPicker : UserControl
 {
     public LocationPicker()
@@ -36,9 +36,9 @@ public sealed partial class LocationPicker : UserControl
             return;
         }
 
-        if (!LocationService.IsInConus(p.Lat, p.Lon))
+        if (RadarRegion.Find(p.Lat, p.Lon) is null)
         {
-            StatusText.Text = "Your location appears to be outside the contiguous United States, which Tray Radar doesn't cover yet.";
+            StatusText.Text = "Your location appears to be outside the areas Tray Radar covers: the United States, Puerto Rico, the U.S. Virgin Islands, Guam and the Northern Mariana Islands.";
             return;
         }
 
@@ -71,7 +71,7 @@ public sealed partial class LocationPicker : UserControl
 
         if (point is not { } p)
         {
-            StatusText.Text = $"ZIP {zip} wasn't found in the contiguous United States.";
+            StatusText.Text = $"ZIP {zip} wasn't found.";
             return;
         }
 

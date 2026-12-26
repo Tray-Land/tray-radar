@@ -69,9 +69,11 @@ internal static class WindowPlacementService
         DisplayArea displayArea = DisplayArea.GetFromPoint(anchor, DisplayAreaFallback.Primary);
         RectInt32 work = displayArea.WorkArea;
         uint dpi = GetDpiForPoint(anchor);
-        int w = ToPhysical(width, dpi);
-        int h = ToPhysical(height, dpi);
         int margin = ToPhysical(WindowMargin, dpi);
+
+        // A size saved on a larger display still has to fit on this one.
+        int w = Math.Min(ToPhysical(width, dpi), work.Width - (2 * margin));
+        int h = Math.Min(ToPhysical(height, dpi), work.Height - (2 * margin));
 
         int x = anchor.X - (w / 2);
         int y = work.Y + work.Height - h - margin;

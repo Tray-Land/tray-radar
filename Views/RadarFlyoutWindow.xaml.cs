@@ -33,11 +33,20 @@ namespace TrayRadar.Views;
 /// </summary>
 public sealed partial class RadarFlyoutWindow : WindowEx
 {
-    private const int PopupWidth = 420;
-    private const int PopupHeight = 520;
+    private const int DefaultWidth = 420;
+    private const int DefaultHeight = 520;
+
+    // Any narrower and the toolbar cuts off the scan's age; any shorter and there is little map left.
+    private const int MinFlyoutWidth = DefaultWidth;
+    private const int MinFlyoutHeight = 400;
+
+    private const uint WM_ENTERSIZEMOVE = 0x0231;
+    private const uint WM_EXITSIZEMOVE = 0x0232;
+
     private static readonly TimeSpan RecentDismissWindow = TimeSpan.FromMilliseconds(300);
     private static readonly TimeSpan DeviceLocationRefresh = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan CloseDelay = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan ScanAgeInterval = TimeSpan.FromSeconds(15);
 
     // The first open keeps the map covered until its first tiles are drawn (see WaitForFirstMapFrameAsync).
     private static readonly TimeSpan MapRevealTimeout = TimeSpan.FromSeconds(5);
@@ -51,10 +60,18 @@ public sealed partial class RadarFlyoutWindow : WindowEx
     private readonly DispatcherQueueTimer _closeTimer;
     private readonly DispatcherQueueTimer _savedTickTimer;
     private readonly DispatcherQueueTimer _copiedTickTimer;
+    private readonly DispatcherQueueTimer _scanAgeTimer;
     private readonly RadarAnimator _radar;
+    private readonly WarningOverlay _warnings;
+    private readonly AlertMonitor _alerts;
+    private readonly ForecastMonitor _forecast;
     private readonly MapElementsLayer _pinLayer = new();
     private MapIcon? _homePin;
     private SettingsPage? _settingsPage;
+    private AlertsPage? _alertsPage;
+
+    // The page now covering the map (one of the two above), or null while the map shows.
+    private Page? _coveringPage;
     private bool _isPopupVisible;
     private bool _isShowing;
     private bool _allowClose;
@@ -63,6 +80,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
     private bool _scrubberOpen;
     private bool _mapRevealStarted;
     private DateTime _lastDismissedAtUtc;
+    private Windows.Graphics.SizeInt32 _sizeBeforeResize;
 
     public RadarFlyoutWindow()
     {
@@ -73,6 +91,9 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
         Activated += OnWindowActivated;
         AppWindow.Closing += OnAppWindowClosing;
+        MinWidth = MinFlyoutWidth;
+        MinHeight = MinFlyoutHeight;
+        WindowManager.Get(this).WindowMessageReceived += OnWindowMessage;
 
         _hideTimer = DispatcherQueue.CreateTimer();
         _hideTimer.Interval = TimeSpan.FromMilliseconds(150);
@@ -94,6 +115,11 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         _copiedTickTimer.IsRepeating = false;
         _copiedTickTimer.Tick += (_, _) => SetCopyConfirmed(false);
 
+        // The frame changes only when a new scan arrives, but its age goes up on its own.
+        _scanAgeTimer = DispatcherQueue.CreateTimer();
+        _scanAgeTimer.Interval = ScanAgeInterval;
+        _scanAgeTimer.Tick += (_, _) => UpdateScanTime();
+
         string? key = Secrets.AzureMapsKey;
         if (key is null)
         {
@@ -105,13 +131,24 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         }
 
         _radar = new RadarAnimator(Map);
-        _radar.FrameChanged += (_, time) => UpdateFrameText(time);
+        _radar.FrameChanged += (_, _) => OnFrameChanged();
         _radar.StateChanged += (_, _) => UpdateStatus();
         ConnectivityService.NetworkStatusChanged += OnNetworkStatusChanged;
         Map.Layers.Add(_pinLayer);
 
+        _warnings = new WarningOverlay(Map, layerAbove: _pinLayer);
+        _warnings.StateChanged += (_, _) => UpdateStatus();
+        _alerts = new AlertMonitor(DispatcherQueue);
+        _alerts.Changed += (_, _) => OnAlertsChanged();
+        _forecast = new ForecastMonitor(DispatcherQueue);
+        _forecast.Changed += (_, _) => Forecast.Show(_forecast.Hours);
+
         Root.ActualThemeChanged += (_, _) => ApplyMapStyle();
-        SettingsService.MapSettingsChanged += OnMapSettingsChanged;
+        Map.Loaded += (_, _) => ShareBottomRowWithCredits();
+        SettingsService.MapSettingChanged += OnMapSettingChanged;
+        ShowRadarView(SettingsService.RadarView);
+        ShowColorKey(SettingsService.ShowColorKey);
+        ForecastButton.IsChecked = SettingsService.ShowForecast;
         ApplyMapStyle();
         UpdateHomePin();
     }
@@ -137,40 +174,39 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
     public bool IsPopupVisible => _isPopupVisible;
 
-    public bool IsShowingSettings => _settingsPage is { Visibility: Visibility.Visible };
-
-    /// <summary>Covers the map with the settings page; the radar stops refreshing while it is up.</summary>
+    /// <summary>Covers the map with the settings page.</summary>
     public void ShowSettingsPage()
     {
         if (_settingsPage is null)
         {
             _settingsPage = new SettingsPage(ShowMainPage);
-            Root.Children.Add(_settingsPage);
+            AddCoveringPage(_settingsPage);
         }
 
-        _settingsPage.Visibility = Visibility.Visible;
+        CoverMap(_settingsPage);
         _settingsPage.OnShown();
-        _radar.Deactivate();
     }
 
     public void ShowMainPage()
     {
-        if (!IsShowingSettings)
+        if (_coveringPage is null)
         {
             return;
         }
 
-        _settingsPage!.Visibility = Visibility.Collapsed;
+        _coveringPage.Visibility = Visibility.Collapsed;
+        _coveringPage = null;
         if (_isPopupVisible)
         {
             Map.Focus(FocusState.Programmatic);
-            _ = _radar.ActivateAsync();
+            _ = StartUpdatesAsync();
         }
     }
 
     public async void ShowPopup()
     {
-        WindowPlacementService.PositionNearTray(this, PopupWidth, PopupHeight);
+        (double width, double height) = SettingsService.FlyoutSize ?? (DefaultWidth, DefaultHeight);
+        WindowPlacementService.PositionNearTray(this, (int)Math.Round(width), (int)Math.Round(height));
         _hideTimer.Stop();
         _closeTimer.Stop();
         _isShowing = true;
@@ -184,14 +220,15 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         PInvoke.SetForegroundWindow(_hwnd);
         RevealMapOnFirstShow();
 
-        if (IsShowingSettings)
+        if (_coveringPage is not null)
         {
-            _settingsPage!.OnShown();
+            // Only the settings page: opening the radar always goes back to the map first.
+            _settingsPage?.OnShown();
             return;
         }
 
         Map.Focus(FocusState.Programmatic);
-        await _radar.ActivateAsync();
+        await StartUpdatesAsync();
         if (!_isClosed)
         {
             RefreshDeviceLocationIfStale();
@@ -212,7 +249,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         ResetSaveViewIcon();
         _copiedTickTimer.Stop();
         SetCopyConfirmed(false);
-        _radar.Deactivate();
+        StopUpdates();
         AppWindow.Hide();
 
         _closeTimer.Stop();
@@ -234,20 +271,65 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         _isClosed = true;
         _closeTimer.Stop();
         _radar.Clear();
+        _warnings.Clear();
 
-        if (_settingsPage is not null)
+        foreach (Page page in new Page?[] { _settingsPage, _alertsPage }.OfType<Page>())
         {
-            Root.Children.Remove(_settingsPage);
-            _settingsPage = null;
+            Root.Children.Remove(page);
         }
 
-        SettingsService.MapSettingsChanged -= OnMapSettingsChanged;
+        _settingsPage = null;
+        _alertsPage = null;
+        _coveringPage = null;
+
+        SettingsService.MapSettingChanged -= OnMapSettingChanged;
         ConnectivityService.NetworkStatusChanged -= OnNetworkStatusChanged;
         Activated -= OnWindowActivated;
         AppWindow.Closing -= OnAppWindowClosing;
+        WindowManager.Get(this).WindowMessageReceived -= OnWindowMessage;
 
         _allowClose = true;
         Close();
+    }
+
+    /// <summary>Adds a page that covers the whole flyout, the forecast included.</summary>
+    private void AddCoveringPage(Page page)
+    {
+        Grid.SetRowSpan(page, Root.RowDefinitions.Count);
+        Root.Children.Add(page);
+    }
+
+    /// <summary>Shows a page over the map; nothing refreshes behind it.</summary>
+    private void CoverMap(Page page)
+    {
+        if (_coveringPage is not null)
+        {
+            _coveringPage.Visibility = Visibility.Collapsed;
+        }
+
+        _coveringPage = page;
+        page.Visibility = Visibility.Visible;
+        StopUpdates();
+    }
+
+    private Task StartUpdatesAsync()
+    {
+        // The age went stale while the timer was stopped.
+        UpdateScanTime();
+        _scanAgeTimer.Start();
+        _alerts.Start();
+        _warnings.Start();
+        _forecast.Start();
+        return _radar.ActivateAsync();
+    }
+
+    private void StopUpdates()
+    {
+        _scanAgeTimer.Stop();
+        _alerts.Stop();
+        _warnings.Stop();
+        _forecast.Stop();
+        _radar.Deactivate();
     }
 
     private void ConfigurePresenter()
@@ -255,7 +337,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         OverlappedPresenter presenter = OverlappedPresenter.Create();
         presenter.IsMaximizable = false;
         presenter.IsMinimizable = false;
-        presenter.IsResizable = false;
+        presenter.IsResizable = true;
         presenter.IsAlwaysOnTop = true;
         presenter.SetBorderAndTitleBar(true, false);
         AppWindow.SetPresenter(presenter);
@@ -265,6 +347,25 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         {
             DWM_WINDOW_CORNER_PREFERENCE corner = DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_ROUND;
             _ = PInvoke.DwmSetWindowAttribute(_hwnd, DWMWINDOWATTRIBUTE.DWMWA_WINDOW_CORNER_PREFERENCE, &corner, sizeof(DWM_WINDOW_CORNER_PREFERENCE));
+        }
+    }
+
+    // Only a resize by the user is saved. Sizes the app sets, such as to fit a small display or
+    // for a new DPI, don't go through the sizing loop these messages bracket.
+    private void OnWindowMessage(object? sender, WinUIEx.Messaging.WindowMessageEventArgs args)
+    {
+        if (args.Message.MessageId == WM_ENTERSIZEMOVE)
+        {
+            _sizeBeforeResize = AppWindow.Size;
+        }
+        else if (args.Message.MessageId == WM_EXITSIZEMOVE)
+        {
+            Windows.Graphics.SizeInt32 size = AppWindow.Size;
+            if (size.Width != _sizeBeforeResize.Width || size.Height != _sizeBeforeResize.Height)
+            {
+                double scale = PInvoke.GetDpiForWindow(_hwnd) / 96.0;
+                SettingsService.FlyoutSize = (size.Width / scale, size.Height / scale);
+            }
         }
     }
 
@@ -333,7 +434,16 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
     private async Task GoToDefaultViewAsync(MapAnimationKind animation)
     {
-        (double Lat, double Lon)? center = SettingsService.DefaultCenter ?? SettingsService.HomeLocation;
+        (double Lat, double Lon)? center = SettingsService.DefaultCenter;
+
+        // A view saved before the device moved to another region would open on a map with no radar.
+        // It stays saved for when the device comes back.
+        RadarRegion region = RadarRegion.ForHome(SettingsService.HomeLocation);
+        if (center is not { } saved || !region.Tiles.Contains(saved.Lat, saved.Lon))
+        {
+            center = SettingsService.HomeLocation;
+        }
+
         if (center is not { } c)
         {
             return;
@@ -359,15 +469,120 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
     private void ResetSaveViewIcon() => SaveViewIcon.Glyph = "";
 
-    private void OnMapSettingsChanged(object? sender, EventArgs e)
+    private void OnMapSettingChanged(object? sender, MapSetting setting)
     {
-        ApplyMapStyle();
-        _radar.Opacity = SettingsService.RadarOpacity;
-        UpdateHomePin();
-        if (_isPopupVisible)
+        switch (setting)
         {
-            _ = GoToDefaultViewAsync(MapAnimationKind.Default);
+            case MapSetting.Style:
+                ApplyMapStyle();
+                break;
+            case MapSetting.RadarView:
+                ShowRadarView(SettingsService.RadarView);
+                _ = _radar.SetViewAsync(SettingsService.RadarView);
+                break;
+            case MapSetting.Opacity:
+                _radar.Opacity = SettingsService.RadarOpacity;
+                break;
+            case MapSetting.Pin:
+                UpdateHomePin();
+                break;
+            case MapSetting.WarningAreas:
+                _warnings.IsEnabled = SettingsService.ShowWarningAreas;
+                break;
+            case MapSetting.Forecast:
+                ForecastButton.IsChecked = SettingsService.ShowForecast;
+                _forecast.OnSettingChanged();
+                break;
+            case MapSetting.View:
+                ShowHomeRegion();
+                UpdateHomePin();
+                _alerts.OnLocationChanged();
+                _forecast.OnLocationChanged();
+                if (_isPopupVisible)
+                {
+                    _ = GoToDefaultViewAsync(MapAnimationKind.Default);
+                }
+
+                break;
         }
+    }
+
+    /// <summary>Switches the radar and warnings to the home location's region, if it changed.</summary>
+    private void ShowHomeRegion()
+    {
+        RadarRegion region = RadarRegion.ForHome(SettingsService.HomeLocation);
+        _warnings.Region = region;
+        _ = _radar.SetRegionAsync(region);
+    }
+
+    /// <summary>Matches the toolbar button and the color key to the radar view.</summary>
+    private void ShowRadarView(RadarView view)
+    {
+        RainOrSnowButton.IsChecked = view == RadarView.PrecipitationType;
+        RadarKey.Show(view);
+    }
+
+    private void ShowColorKey(bool show)
+    {
+        ColorKeyButton.IsChecked = show;
+        RadarKey.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ColorKeyButton_Click(object sender, RoutedEventArgs e)
+    {
+        bool show = ColorKeyButton.IsChecked == true;
+        SettingsService.ShowColorKey = show;
+        ShowColorKey(show);
+    }
+
+    private void ForecastButton_Click(object sender, RoutedEventArgs e) =>
+        SettingsService.ShowForecast = ForecastButton.IsChecked == true;
+
+    /// <summary>
+    /// Puts the map's credits on the same row as the corner buttons, wrapping in the width beside
+    /// them, and keeps the color key above both. The map control has no setting for this, so it
+    /// moves the credits box in the control's template.
+    /// </summary>
+    private void ShareBottomRowWithCredits()
+    {
+        if (FindDescendant(Map, "PART_AttributionContainer") is not { } credits)
+        {
+            System.Diagnostics.Debug.WriteLine("TrayRadar: the map's credits weren't found; the corner buttons may cover them.");
+            return;
+        }
+
+        void Arrange()
+        {
+            double left = CornerButtons.Margin.Left + CornerButtons.ActualWidth + 4;
+            credits.Margin = new Thickness(left, 4, 4, 4);
+
+            // Two lines of credits are taller than the buttons.
+            double row = Math.Max(credits.ActualHeight, CornerButtons.ActualHeight);
+            RadarKey.Margin = new Thickness(8, 8, 8, row + 8);
+        }
+
+        credits.SizeChanged += (_, _) => Arrange();
+        CornerButtons.SizeChanged += (_, _) => Arrange();
+        Arrange();
+    }
+
+    private static FrameworkElement? FindDescendant(DependencyObject parent, string name)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(parent, i);
+            if (child is FrameworkElement element && element.Name == name)
+            {
+                return element;
+            }
+
+            if (FindDescendant(child, name) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     private void ApplyMapStyle()
@@ -380,7 +595,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         }
 
         bool dark = Root.ActualTheme == ElementTheme.Dark;
-        Map.MapStyle = SettingsService.BasemapStyle switch
+        MapStyle style = SettingsService.BasemapStyle switch
         {
             BasemapStyle.Road => MapStyle.Road,
             BasemapStyle.Night => MapStyle.Night,
@@ -390,8 +605,15 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         };
 
         // Match the cover to the basemap's overall tone so the reveal doesn't flash either way.
-        bool darkMap = Map.MapStyle is MapStyle.Night or MapStyle.GrayscaleDark or MapStyle.SatelliteWithRoads;
+        bool darkMap = style is MapStyle.Night or MapStyle.GrayscaleDark or MapStyle.SatelliteWithRoads;
         MapCover.RequestedTheme = darkMap ? ElementTheme.Dark : ElementTheme.Light;
+        if (Map.MapStyle == style)
+        {
+            // Such as a Windows theme change with a basemap that doesn't follow it.
+            return;
+        }
+
+        Map.MapStyle = style;
 
         // A style change makes the map clear to light gray again, so cover it until tiles redraw.
         if (_mapRevealStarted)
@@ -466,13 +688,25 @@ public sealed partial class RadarFlyoutWindow : WindowEx
 
         s_lastDeviceLocationUtc = DateTime.UtcNow;
         (double Lat, double Lon)? point = await LocationService.TryGetDeviceLocationAsync(TimeSpan.FromSeconds(10));
-        if (point is { } p && LocationService.IsInConus(p.Lat, p.Lon))
+        if (point is { } p && RadarRegion.Find(p.Lat, p.Lon) is { } region)
         {
-            // Only the pin moves; the saved default view is the user's choice.
+            // Only the pin and the alerts move; the saved default view is the user's choice. A new
+            // region is the exception, because its radar is nowhere near that view.
+            bool changedRegion = region != RadarRegion.ForHome(SettingsService.HomeLocation);
             SettingsService.HomeLocation = p;
             if (!_isClosed)
             {
                 UpdateHomePin();
+                _alerts.OnLocationChanged();
+                _forecast.OnLocationChanged();
+                if (changedRegion)
+                {
+                    ShowHomeRegion();
+                    if (_isPopupVisible)
+                    {
+                        _ = GoToDefaultViewAsync(MapAnimationKind.Default);
+                    }
+                }
             }
         }
     }
@@ -482,7 +716,8 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         // Raised on a background thread; recheck right away rather than waiting for the next refresh.
         DispatcherQueue.TryEnqueue(() =>
         {
-            if (_isPopupVisible)
+            // The radar is paused behind a page; going back to the map refreshes old data.
+            if (_isPopupVisible && _coveringPage is null)
             {
                 _ = _radar.RefreshAsync();
             }
@@ -492,34 +727,64 @@ public sealed partial class RadarFlyoutWindow : WindowEx
     private void UpdateStatus()
     {
         LoadingRing.IsActive = _radar.IsLoading;
-        if (_radar.LastRefreshFailed)
+        (string Title, string Message)? notice = ConnectionStatus.Describe(
+            _radar.LastRefreshFailed, _radar.IsDelayed, _warnings.LastRefreshFailed, _alerts.Problem, ConnectivityService.IsInternetAvailable);
+        if (notice is { } text)
         {
-            bool online = ConnectivityService.IsInternetAvailable;
-            ConnectionBar.Title = online ? "Can't reach the radar service" : "No internet connection";
-            ConnectionBar.Message = online
-                ? "NOAA radar data isn't responding. Retrying shortly."
-                : "Can't connect to the internet. Radar will update when you're back online.";
+            ConnectionBar.Title = text.Title;
+            ConnectionBar.Message = text.Message;
         }
 
-        ConnectionBar.IsOpen = _radar.LastRefreshFailed;
+        ConnectionBar.IsOpen = notice is not null;
     }
 
-    private void UpdateFrameText(DateTime? timeUtc)
+    private void OnAlertsChanged()
+    {
+        AlertBar.Show(_alerts.Alerts);
+        UpdateStatus();
+    }
+
+    private void AlertBar_DetailsRequested(object? sender, EventArgs e)
+    {
+        if (_alertsPage is null)
+        {
+            _alertsPage = new AlertsPage(ShowMainPage);
+            AddCoveringPage(_alertsPage);
+        }
+
+        CoverMap(_alertsPage);
+        _alertsPage.OnShown(_alerts.Alerts);
+    }
+
+    private void OnFrameChanged()
     {
         PlayIcon.Glyph = _radar.IsPlaying ? "" : "";
         ToolTipService.SetToolTip(PlayButton, _radar.IsPlaying ? "Pause loop" : "Play loop");
         AutomationProperties.SetName(PlayButton, _radar.IsPlaying ? "Pause radar loop" : "Play radar loop");
         UpdateFrameSlider();
+        UpdateScanTime();
+    }
 
-        if (timeUtc is not DateTime t)
+    /// <summary>Shows when the displayed frame was scanned, and how long ago that is by now.</summary>
+    private void UpdateScanTime()
+    {
+        if (_radar.CurrentTime is not DateTime scanUtc)
         {
-            FrameTimeText.Text = "Radar · latest";
+            // No frames yet, or one whose scan time couldn't be read.
+            FrameTimeRun.Text = _radar.FrameCount == 0 ? "Loading…" : "Latest radar";
+            FrameDetailRun.Text = string.Empty;
+            AutomationProperties.SetName(FrameTimeText, FrameTimeRun.Text);
             LiveDot.Opacity = 1;
             return;
         }
 
-        TimeSpan age = DateTime.UtcNow - t;
-        FrameTimeText.Text = _radar.IsBuffering ? $"Radar · {t.ToLocalTime():t} · loading…" : $"Radar · {t.ToLocalTime():t}";
+        TimeSpan age = DateTime.UtcNow - scanUtc;
+        string time = $"{scanUtc.ToLocalTime():t}";
+        string detail = _radar.IsBuffering ? "loading…" : ScanAge.Describe(age);
+        FrameTimeRun.Text = time;
+        FrameDetailRun.Text = $"· {detail}";
+        AutomationProperties.SetName(FrameTimeText, $"Radar scan from {time}, {detail}");
+
         // Dim the dot for older frames so the loop position is visible at a glance.
         LiveDot.Opacity = age < TimeSpan.FromMinutes(10) ? 1 : 0.35;
     }
@@ -569,6 +834,9 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         }
     }
 
+    private void RainOrSnowButton_Click(object sender, RoutedEventArgs e) =>
+        SettingsService.RadarView = RainOrSnowButton.IsChecked == true ? RadarView.PrecipitationType : RadarView.Strength;
+
     private async void RecenterButton_Click(object sender, RoutedEventArgs e) =>
         await GoToDefaultViewAsync(MapAnimationKind.Default);
 
@@ -587,13 +855,14 @@ public sealed partial class RadarFlyoutWindow : WindowEx
     }
 
     /// <summary>
-    /// Copies what the user sees (map + radar, without the toolbar) to the clipboard as a PNG.
+    /// Copies what the user sees (map + radar, without the toolbar, corner buttons or forecast) to the clipboard as a PNG.
     /// The map is GPU-rendered and invisible to RenderTargetBitmap, so the window is read from the screen.
     /// </summary>
     private async Task CopyMapImageToClipboardAsync()
     {
-        // Hide the toolbar overlay and let the compositor present a frame without it.
+        // Hide the controls and let the compositor present a frame without them.
         Overlay.Opacity = 0;
+        CornerButtons.Opacity = 0;
         try
         {
             await Task.Delay(120);
@@ -601,6 +870,12 @@ public sealed partial class RadarFlyoutWindow : WindowEx
             System.Drawing.Point origin = default;
             PInvoke.ClientToScreen(_hwnd, ref origin);
             Windows.Graphics.SizeInt32 size = AppWindow.ClientSize;
+
+            // The forecast is below the map and isn't part of the picture.
+            if (Forecast.Visibility == Visibility.Visible)
+            {
+                size.Height -= (int)Math.Round(Forecast.ActualHeight * Root.XamlRoot.RasterizationScale);
+            }
 
             using System.Drawing.Bitmap bitmap = new(size.Width, size.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
             using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(bitmap))
@@ -628,6 +903,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
         finally
         {
             Overlay.Opacity = 1;
+            CornerButtons.Opacity = 1;
         }
     }
 
@@ -642,7 +918,7 @@ public sealed partial class RadarFlyoutWindow : WindowEx
     private void Escape_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;
-        if (IsShowingSettings)
+        if (_coveringPage is not null)
         {
             ShowMainPage();
         }

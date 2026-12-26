@@ -1,0 +1,104 @@
+{
+  "type": "Feature",
+  "properties": {
+    "units": "us",
+    "periods": [
+      {
+        "startTime": "2026-12-25T13:00:00-07:00",
+        "endTime": "2026-12-25T14:00:00-07:00",
+        "isDaytime": true,
+        "temperature": 49,
+        "temperatureUnit": "F",
+        "probabilityOfPrecipitation": {
+          "unitCode": "wmoUnit:percent",
+          "value": 0
+        },
+        "shortForecast": "Mostly Cloudy"
+      },
+      {
+        "startTime": "2026-12-25T14:00:00-07:00",
+        "endTime": "2026-12-25T15:00:00-07:00",
+        "isDaytime": true,
+        "temperature": 51,
+        "temperatureUnit": "F",
+        "probabilityOfPrecipitation": {
+          "unitCode": "wmoUnit:percent",
+          "value": 0
+        },
+        "shortForecast": "Mostly Cloudy"
+      },
+      {
+        "startTime": "2026-12-25T15:00:00-07:00",
+        "endTime": "2026-12-25T16:00:00-07:00",
+        "isDaytime": true,
+        "temperature": 49,
+        "temperatureUnit": "F",
+        "probabilityOfPrecipitation": {
+          "unitCode": "wmoUnit:percent",
+          "value": 0
+        },
+        "shortForecast": "Partly Sunny"
+      },
+      {
+        "startTime": "2026-12-25T16:00:00-07:00",
+        "endTime": "2026-12-25T17:00:00-07:00",
+        "isDaytime": true,
+        "temperature": 47,
+        "temperatureUnit": "F",
+        "probabilityOfPrecipitation": {
+          "unitCode": "wmoUnit:percent",
+          "value": 0
+        },
+        "shortForecast": "Mostly Sunny"
+      },
+      {
+        "startTime": "2026-12-25T17:00:00-07:00",
+        "endTime": "2026-12-25T18:00:00-07:00",
+        "isDaytime": true,
+        "temperature": 44,
+        "temperatureUnit": "F",
+        "probabilityOfPrecipitation": {
+          "unitCode": "wmoUnit:percent",
+          "value": 1
+        },
+        "shortForecast": "Partly Sunny"
+      },
+      {
+        "startTime": "2026-12-25T18:00:00-07:00",
+        "endTime": "2026-12-25T19:00:00-07:00",
+        "isDaytime": false,
+        "temperature": 39,
+        "temperatureUnit": "F",
+        "probabilityOfPrecipitation": {
+          "unitCode": "wmoUnit:percent",
+          "value": 1
+        },
+        "shortForecast": "Mostly Cloudy"
+      },
+      {
+        "startTime": "2026-12-25T19:00:00-07:00",
+        "endTime": "2026-12-25T20:00:00-07:00",
+        "isDaytime": false,
+        "temperature": 37,
+        "temperatureUnit": "F",
+        "probabilityOfPrecipitation": {
+          "unitCode": "wmoUnit:percent",
+          "value": 1
+        },
+        "shortForecast": "Mostly Cloudy"
+      },
+      {
+        "startTime": "2026-12-25T20:00:00-07:00",
+        "endTime": "2026-12-25T21:00:00-07:00",
+        "isDaytime": false,
+        "temperature": 35,
+        "temperatureUnit": "F",
+        "probabilityOfPrecipitation": {
+          "unitCode": "wmoUnit:percent",
+          "value": 7
+        },
+        "shortForecast": "Mostly Cloudy"
+      }
+    ]
+  }
+}

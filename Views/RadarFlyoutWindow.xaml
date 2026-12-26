@@ -3,6 +3,7 @@
     x:Class="TrayRadar.Views.RadarFlyoutWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TrayRadar.Controls"
     xmlns:ex="using:WinUIEx"
     xmlns:map="using:WinUIEx.Maps"
     Title="Tray Radar">
@@ -18,6 +19,12 @@
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="Escape" Invoked="Escape_Invoked" />
         </Grid.KeyboardAccelerators>
+
+        <!--  The forecast has its own row, so it never covers the map or its credits  -->
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
         <Grid.Resources>
             <Storyboard x:Name="MapCoverFadeOut" Completed="MapCoverFadeOut_Completed">
@@ -40,6 +47,62 @@
             Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
             IsHitTestVisible="False" />
 
+        <!--
+            Just above the map credits, which have to stay visible. ShareBottomRowWithCredits raises it
+            when they take two lines. Not in Overlay, so copied images include it.
+        -->
+        <controls:ColorKey
+            x:Name="RadarKey"
+            Margin="8,8,8,30"
+            VerticalAlignment="Bottom"
+            Visibility="Collapsed" />
+
+        <!--  In the corner, level with the credits. Left out of copied images, unlike the key.  -->
+        <StackPanel
+            x:Name="CornerButtons"
+            Margin="4"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Orientation="Horizontal"
+            Spacing="4">
+            <Border
+                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
+                BorderThickness="1"
+                CornerRadius="6">
+                <ToggleButton
+                    x:Name="ColorKeyButton"
+                    Width="22"
+                    Height="22"
+                    MinWidth="22"
+                    MinHeight="22"
+                    AutomationProperties.Name="Color key"
+                    Click="ColorKeyButton_Click"
+                    Style="{StaticResource ToolbarToggleButtonStyle}"
+                    ToolTipService.ToolTip="Color key">
+                    <FontIcon FontSize="13" Glyph="&#xE946;" />
+                </ToggleButton>
+            </Border>
+            <Border
+                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
+                BorderThickness="1"
+                CornerRadius="6">
+                <ToggleButton
+                    x:Name="ForecastButton"
+                    Width="22"
+                    Height="22"
+                    MinWidth="22"
+                    MinHeight="22"
+                    AutomationProperties.Name="Forecast"
+                    Click="ForecastButton_Click"
+                    Style="{StaticResource ToolbarToggleButtonStyle}"
+                    ToolTipService.ToolTip="Forecast">
+                    <FontIcon FontSize="13" Glyph="&#xE9CA;" />
+                </ToggleButton>
+            </Border>
+        </StackPanel>
+
         <StackPanel
             x:Name="Overlay"
             Margin="8"
@@ -60,9 +123,14 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                    <Grid VerticalAlignment="Center" ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
                         <Grid Width="8" Height="8">
                             <Ellipse x:Name="LiveDot" Fill="{ThemeResource SystemFillColorSuccessBrush}" />
                             <!--  Negative margin lets the ring circle the dot without shifting the text  -->
@@ -77,12 +145,22 @@
                                 IsActive="False"
                                 IsIndeterminate="True" />
                         </Grid>
+                        <!--  With large text the age is cut short first, not the time  -->
                         <TextBlock
                             x:Name="FrameTimeText"
+                            Grid.Column="1"
                             VerticalAlignment="Center"
                             Style="{StaticResource BodyStrongTextBlockStyle}"
-                            Text="Radar" />
-                    </StackPanel>
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="NoWrap">
+                            <Run x:Name="FrameTimeRun" Text="Loading…" />
+                            <Run
+                                x:Name="FrameDetailRun"
+                                FontSize="12"
+                                FontWeight="Normal"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </TextBlock>
+                    </Grid>
 
                     <Button
                         x:Name="PlayButton"
@@ -93,8 +171,21 @@
                         ToolTipService.ToolTip="Play loop">
                         <FontIcon FontSize="16" x:Name="PlayIcon" Glyph="&#xE768;" />
                     </Button>
-                    <Button
+                    <ToggleButton
+                        x:Name="RainOrSnowButton"
                         Grid.Column="2"
+                        AutomationProperties.Name="Rain or snow view"
+                        Click="RainOrSnowButton_Click"
+                        Style="{StaticResource ToolbarToggleButtonStyle}"
+                        ToolTipService.ToolTip="Rain or snow view">
+                        <!--  The Windows icon font has no snowflake  -->
+                        <FontIcon
+                            FontFamily="Segoe UI Symbol"
+                            FontSize="20"
+                            Glyph="&#x2744;" />
+                    </ToggleButton>
+                    <Button
+                        Grid.Column="3"
                         AutomationProperties.Name="Go to default view"
                         Click="RecenterButton_Click"
                         Style="{StaticResource ToolbarButtonStyle}"
@@ -102,7 +193,7 @@
                         <FontIcon FontSize="16" Glyph="&#xE80F;" />
                     </Button>
                     <Button
-                        Grid.Column="3"
+                        Grid.Column="4"
                         AutomationProperties.Name="Save current view as default"
                         Click="SaveViewButton_Click"
                         Style="{StaticResource ToolbarButtonStyle}"
@@ -110,7 +201,7 @@
                         <FontIcon FontSize="16" x:Name="SaveViewIcon" Glyph="&#xE718;" />
                     </Button>
                     <Button
-                        Grid.Column="4"
+                        Grid.Column="5"
                         AutomationProperties.Name="Copy map as image"
                         Click="CopyImageButton_Click"
                         Style="{StaticResource ToolbarButtonStyle}"
@@ -133,7 +224,7 @@
                         </Grid>
                     </Button>
                     <Button
-                        Grid.Column="5"
+                        Grid.Column="6"
                         AutomationProperties.Name="Settings"
                         Click="SettingsButton_Click"
                         Style="{StaticResource ToolbarButtonStyle}"
@@ -143,7 +234,13 @@
                 </Grid>
             </Border>
 
-            <!--  Shown when radar data can't be fetched (offline or service down)  -->
+            <!--  Shown while weather alerts are in effect at the home location  -->
+            <controls:AlertBanner
+                x:Name="AlertBar"
+                DetailsRequested="AlertBar_DetailsRequested"
+                Visibility="Collapsed" />
+
+            <!--  Shown when radar data or alerts can't be fetched (offline or service down)  -->
             <InfoBar
                 x:Name="ConnectionBar"
                 IsClosable="False"
@@ -187,5 +284,10 @@
                 </Grid>
             </Border>
         </StackPanel>
+
+        <controls:ForecastStrip
+            x:Name="Forecast"
+            Grid.Row="1"
+            Visibility="Collapsed" />
     </Grid>
 </ex:WindowEx>

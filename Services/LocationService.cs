@@ -4,15 +4,6 @@ namespace TrayRadar.Services;
 
 internal static class LocationService
 {
-    // Contiguous US (lower 48) bounding box. Keep in sync with tools/Build-ZipData.ps1.
-    private const double MinLat = 24.4;
-    private const double MaxLat = 49.5;
-    private const double MinLon = -125.0;
-    private const double MaxLon = -66.9;
-
-    public static bool IsInConus(double lat, double lon) =>
-        lat is >= MinLat and <= MaxLat && lon is >= MinLon and <= MaxLon;
-
     /// <summary>
     /// Requests the device's current location. Returns null (with a user-facing reason) when
     /// access is denied, the position is unavailable, or the lookup times out.

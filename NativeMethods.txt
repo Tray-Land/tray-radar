@@ -14,3 +14,4 @@ Shell_NotifyIconGetRect
 AllowSetForegroundWindow
 RegNotifyChangeKeyValue
 ClientToScreen
+GetDpiForWindow

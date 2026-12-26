@@ -69,6 +69,19 @@
                     x:Name="LocationPinToggle"
                     Header="Show my location on the map"
                     Toggled="LocationPinToggle_Toggled" />
+                <ToggleSwitch
+                    x:Name="WarningAreasToggle"
+                    Header="Show warnings on the map"
+                    Toggled="WarningAreasToggle_Toggled" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="Outlines tornado (red), severe thunderstorm (yellow), flash flood (green), snow squall (purple) and special marine (orange) warnings."
+                    TextWrapping="Wrap" />
+                <ToggleSwitch
+                    x:Name="ForecastToggle"
+                    Header="Show the forecast for my location"
+                    Toggled="ForecastToggle_Toggled" />
                 <StackPanel Orientation="Horizontal" Spacing="12">
                     <Button Click="ResetViewButton_Click" Content="Reset default view" />
                     <TextBlock
@@ -107,9 +120,11 @@
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
                     TextWrapping="Wrap">
-                    <Run Text="Tray Radar covers the contiguous United States only." />
+                    <Run Text="Tray Radar covers the 50 states, Puerto Rico, the U.S. Virgin Islands, Guam and the Northern Mariana Islands." />
                     <LineBreak />
                     <Run Text="Radar data: NOAA / National Weather Service (the same mosaic as radar.weather.gov)." />
+                    <LineBreak />
+                    <Run Text="Warnings, alerts and forecast: National Weather Service. To get alerts and the forecast, your location is sent to it, rounded to about 1 km." />
                     <LineBreak />
                     <Run Text="Basemap: Azure Maps. ZIP code locations: US Census Bureau ZCTA Gazetteer." />
                     <LineBreak />

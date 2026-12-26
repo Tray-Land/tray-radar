@@ -3,7 +3,7 @@
     Regenerates Assets/Data/zcta.csv from the US Census ZCTA Gazetteer.
 .DESCRIPTION
     Downloads the national ZCTA Gazetteer file, keeps only ZIP code tabulation
-    areas inside the contiguous United States, and writes a compact
+    areas inside the regions the app has radar for, and writes a compact
     "zip,lat,lon" CSV that the app bundles for offline ZIP lookups.
 #>
 param(
@@ -23,6 +23,14 @@ Expand-Archive -Path $zip -DestinationPath $work -Force
 $txt = Get-ChildItem $work -Filter '*.txt' | Select-Object -First 1
 
 $inv = [Globalization.CultureInfo]::InvariantCulture
+# West, south, east, north. Must match the Coverage boxes in Services/RadarRegion.cs.
+$regions = @(
+    @(-125.0, 24.4, -66.9, 49.5),  # Lower 48
+    @(-176.0, 51.0, -129.9, 72.0), # Alaska
+    @(-161.0, 18.5, -154.5, 22.5), # Hawaii
+    @(-68.2, 17.5, -64.4, 18.8),   # Puerto Rico and the U.S. Virgin Islands
+    @(144.4, 13.0, 146.1, 15.5)    # Guam and the Northern Mariana Islands
+)
 $lines = [Collections.Generic.List[string]]::new()
 $lines.Add('zip,lat,lon')
 
@@ -39,8 +47,11 @@ try {
         $cols = $line.Split($sep)
         $lat = [double]::Parse($cols[$iLat].Trim(), $inv)
         $lon = [double]::Parse($cols[$iLon].Trim(), $inv)
-        # Contiguous US (lower 48) bounding box — must match LocationService.IsInConus.
-        if ($lat -lt 24.4 -or $lat -gt 49.5 -or $lon -lt -125.0 -or $lon -gt -66.9) { continue }
+        $covered = $false
+        foreach ($r in $regions) {
+            if ($lon -ge $r[0] -and $lat -ge $r[1] -and $lon -le $r[2] -and $lat -le $r[3]) { $covered = $true; break }
+        }
+        if (-not $covered) { continue }
         $lines.Add(('{0},{1},{2}' -f $cols[$iZip].Trim(), $lat.ToString('0.####', $inv), $lon.ToString('0.####', $inv)))
     }
 }

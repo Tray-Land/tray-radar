@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="TrayRadar.Controls.ColorKey"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsHitTestVisible="False">
+
+    <UserControl.Resources>
+        <Style
+            x:Key="KeyTextStyle"
+            BasedOn="{StaticResource CaptionTextBlockStyle}"
+            TargetType="TextBlock">
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="SwatchStyle" TargetType="Border">
+            <Setter Property="Width" Value="12" />
+            <Setter Property="Height" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="3" />
+        </Style>
+        <Style x:Key="KeyEntryStyle" TargetType="StackPanel">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="Spacing" Value="6" />
+        </Style>
+    </UserControl.Resources>
+
+    <!--
+        The colors here are NOAA's, not the theme's: they have to match the map in light and dark.
+        One text block per view carries the description for screen readers; the rest is raw.
+    -->
+    <Border
+        Padding="12,8"
+        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+        BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
+        BorderThickness="1"
+        CornerRadius="8">
+        <Grid>
+            <!--
+                Each word gets an equal width, so the scale isn't linear: light is up to 30 dBZ,
+                moderate to 40, heavy to 50, and extreme above that (the FAA's terms for weather radar).
+                The colors up to 64 dBZ were read off the map by comparing it with NOAA's raw data,
+                because their legend image is wrong for heavy rain. The last two come from that image.
+            -->
+            <Grid x:Name="StrengthKey" RowSpacing="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border
+                    Grid.ColumnSpan="4"
+                    Height="10"
+                    BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="3">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <!--  Light: -10, 0, 10, 15, 20, 25 and 30 dBZ  -->
+                            <GradientStop Offset="0" Color="#CFD1B4" />
+                            <GradientStop Offset="0.0625" Color="#8F97B4" />
+                            <GradientStop Offset="0.125" Color="#4666A4" />
+                            <GradientStop Offset="0.15625" Color="#5EADCF" />
+                            <GradientStop Offset="0.1875" Color="#4BD694" />
+                            <GradientStop Offset="0.21875" Color="#0ED614" />
+                            <GradientStop Offset="0.25" Color="#0B9010" />
+                            <!--  Moderate: 35 and 40 dBZ  -->
+                            <GradientStop Offset="0.375" Color="#095E09" />
+                            <GradientStop Offset="0.5" Color="#FFE200" />
+                            <!--  Heavy: 45 and 50 dBZ  -->
+                            <GradientStop Offset="0.625" Color="#FFB100" />
+                            <GradientStop Offset="0.75" Color="#FF0000" />
+                            <!--  Extreme: 55, 60, 65, 70 and 75 dBZ  -->
+                            <GradientStop Offset="0.8" Color="#B10000" />
+                            <GradientStop Offset="0.85" Color="#FFFFFF" />
+                            <GradientStop Offset="0.9" Color="#FF75FF" />
+                            <GradientStop Offset="0.95" Color="#AA00FB" />
+                            <GradientStop Offset="1" Color="#6800D9" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <TextBlock
+                    Grid.Row="1"
+                    HorizontalAlignment="Center"
+                    AutomationProperties.AccessibilityView="Content"
+                    AutomationProperties.AutomationId="StrengthKey"
+                    AutomationProperties.Name="Color key for radar strength: blue to green is light, dark green to yellow is moderate, yellow to red is heavy, and dark red to purple is extreme."
+                    Style="{StaticResource KeyTextStyle}"
+                    Text="Light" />
+                <TextBlock
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    HorizontalAlignment="Center"
+                    Style="{StaticResource KeyTextStyle}"
+                    Text="Moderate" />
+                <TextBlock
+                    Grid.Row="1"
+                    Grid.Column="2"
+                    HorizontalAlignment="Center"
+                    Style="{StaticResource KeyTextStyle}"
+                    Text="Heavy" />
+                <TextBlock
+                    Grid.Row="1"
+                    Grid.Column="3"
+                    HorizontalAlignment="Center"
+                    Style="{StaticResource KeyTextStyle}"
+                    Text="Extreme" />
+            </Grid>
+
+            <!--  NOAA's seven types. The two tropical ones (steady rain and showers) share an entry.  -->
+            <Grid
+                x:Name="PrecipitationTypeKey"
+                ColumnSpacing="8"
+                RowSpacing="4"
+                Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Style="{StaticResource KeyEntryStyle}">
+                    <Border Background="#C8C8C8" Style="{StaticResource SwatchStyle}" />
+                    <TextBlock Style="{StaticResource KeyTextStyle}" Text="Snow" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Style="{StaticResource KeyEntryStyle}">
+                    <Border Background="#6EFFFF" Style="{StaticResource SwatchStyle}" />
+                    <TextBlock Style="{StaticResource KeyTextStyle}" Text="Cold rain" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Style="{StaticResource KeyEntryStyle}">
+                    <Border Background="#0450A4" Style="{StaticResource SwatchStyle}" />
+                    <TextBlock Style="{StaticResource KeyTextStyle}" Text="Rain" />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Style="{StaticResource KeyEntryStyle}">
+                    <Border Background="#960096" Style="{StaticResource SwatchStyle}" />
+                    <TextBlock Style="{StaticResource KeyTextStyle}" Text="Hail" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    Style="{StaticResource KeyEntryStyle}">
+                    <Border Background="#FF3232" Style="{StaticResource SwatchStyle}" />
+                    <TextBlock Style="{StaticResource KeyTextStyle}" Text="Heavy showers" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Row="1"
+                    Grid.Column="2"
+                    Style="{StaticResource KeyEntryStyle}">
+                    <Border Style="{StaticResource SwatchStyle}">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Offset="0.5" Color="#00F900" />
+                                <GradientStop Offset="0.5" Color="#009700" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+                    <TextBlock Style="{StaticResource KeyTextStyle}" Text="Tropical rain" />
+                </StackPanel>
+                <TextBlock
+                    Grid.Row="2"
+                    Grid.ColumnSpan="3"
+                    AutomationProperties.AccessibilityView="Content"
+                    AutomationProperties.AutomationId="PrecipitationTypeKey"
+                    AutomationProperties.Name="Color key for precipitation type: gray is snow, cyan is cold rain, dark blue is rain, purple is hail, red is heavy showers, and green is tropical rain. Sleet and freezing rain aren't shown separately."
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource KeyTextStyle}"
+                    Text="Sleet and freezing rain aren't shown separately."
+                    TextWrapping="Wrap" />
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

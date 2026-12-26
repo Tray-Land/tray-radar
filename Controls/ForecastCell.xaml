@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="TrayRadar.Controls.ForecastCell"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  One text block carries the whole hour for screen readers; the rest is raw.  -->
+    <StackPanel x:Name="Panel" Background="Transparent">
+        <TextBlock
+            x:Name="TimeText"
+            HorizontalAlignment="Center"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Style="{StaticResource CaptionTextBlockStyle}" />
+        <TextBlock
+            x:Name="TemperatureText"
+            HorizontalAlignment="Center"
+            AutomationProperties.AccessibilityView="Raw"
+            Style="{StaticResource BodyStrongTextBlockStyle}" />
+        <StackPanel
+            HorizontalAlignment="Center"
+            Orientation="Horizontal"
+            Spacing="2">
+            <FontIcon
+                x:Name="DropIcon"
+                AutomationProperties.AccessibilityView="Raw"
+                FontSize="10"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Glyph="&#xEB42;" />
+            <TextBlock
+                x:Name="ChanceText"
+                AutomationProperties.AccessibilityView="Raw"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

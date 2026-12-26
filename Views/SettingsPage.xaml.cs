@@ -23,6 +23,7 @@ public sealed partial class SettingsPage : Page
         StyleBox.SelectedIndex = (int)SettingsService.BasemapStyle;
         OpacitySlider.Value = Math.Round(SettingsService.RadarOpacity * 100);
         LocationPinToggle.IsOn = SettingsService.ShowLocationPin;
+        WarningAreasToggle.IsOn = SettingsService.ShowWarningAreas;
         _loading = false;
     }
 
@@ -30,6 +31,12 @@ public sealed partial class SettingsPage : Page
     public void OnShown()
     {
         ResetDoneText.Text = string.Empty;
+
+        // The flyout's forecast button changes this too.
+        _loading = true;
+        ForecastToggle.IsOn = SettingsService.ShowForecast;
+        _loading = false;
+
         _ = LoadStartupStateAsync();
         BackButton.Focus(FocusState.Programmatic);
     }
@@ -87,6 +94,22 @@ public sealed partial class SettingsPage : Page
         if (!_loading)
         {
             SettingsService.ShowLocationPin = LocationPinToggle.IsOn;
+        }
+    }
+
+    private void WarningAreasToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (!_loading)
+        {
+            SettingsService.ShowWarningAreas = WarningAreasToggle.IsOn;
+        }
+    }
+
+    private void ForecastToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (!_loading)
+        {
+            SettingsService.ShowForecast = ForecastToggle.IsOn;
         }
     }
 
